@@ -1,0 +1,29 @@
+<div class="container py-4" style="max-width: 500px;">
+  <h2 class="mb-4">Cash Register Closing</h2>
+
+  <div class="mb-4">
+    <label class="form-label">Date</label>
+    <input type="date" class="form-control" [(ngModel)]="selectedDate" (ngModelChange)="load()">
+    <small class="text-muted" *ngIf="isToday()">Showing today's sales so far.</small>
+  </div>
+
+  <div class="card shadow-sm" *ngIf="summary && !loading">
+    <div class="card-body">
+      <h5 class="card-title text-muted mb-4">{{ selectedDate | date:'dd/MM/yyyy' }}</h5>
+
+      <div class="d-flex justify-content-between mb-3">
+        <span>Tickets sold</span>
+        <span class="fw-bold">{{ summary.ticketCount }}</span>
+      </div>
+
+      <hr>
+
+      <div class="d-flex justify-content-between">
+        <span class="fs-5">Total collected</span>
+        <span class="fs-4 fw-bold text-success money">S/ {{ summary.totalSales.toFixed(2) }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="text-center text-muted py-4" *ngIf="loading">Loading...</div>
+</div>

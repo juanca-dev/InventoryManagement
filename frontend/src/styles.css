@@ -1,0 +1,892 @@
+/* ============================================================
+   TIENDA — Design system
+   Palette: market-stall green + marigold, warm paper background.
+   Type: Fraunces (display) / Inter (UI) / IBM Plex Mono (numbers, ticket).
+   ============================================================ */
+
+:root {
+  --color-bg: #FAF7F1;
+  --color-surface: #FFFFFF;
+  --color-surface-sunken: #F1ECE1;
+  --color-border: #E4DDCE;
+  --color-ink: #26241F;
+  --color-muted: #83796A;
+
+  --color-primary: #1F6F4A;
+  --color-primary-dark: #165136;
+  --color-primary-tint: #E4F0E9;
+
+  --color-accent: #C1622B;
+  --color-accent-dark: #9C4C1F;
+  --color-accent-tint: #F6E6D9;
+
+  --color-danger: #B23A2E;
+  --color-danger-dark: #8E2E24;
+  --color-danger-tint: #F7E4E1;
+
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Courier New', monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-card: 0 1px 2px rgba(38, 36, 31, 0.04), 0 4px 16px rgba(38, 36, 31, 0.06);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+}
+
+h1, h2, h3, h4, h5 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--color-ink);
+  letter-spacing: -0.01em;
+}
+
+h2 { font-size: 1.75rem; margin-bottom: 1.25rem; }
+
+a { color: var(--color-primary); }
+
+/* Numbers (prices, quantities, codes) always align cleanly with tabular figures */
+td, .fw-bold, .fs-4, .fs-5 { font-variant-numeric: tabular-nums; }
+
+/* ---------- Navbar ---------- */
+.navbar.navbar-dark {
+  background: var(--color-primary-dark) !important;
+  box-shadow: 0 2px 8px rgba(22, 81, 54, 0.25);
+  padding-top: 0.65rem;
+  padding-bottom: 0.65rem;
+}
+
+.navbar-brand {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+
+.navbar-dark .nav-link {
+  color: rgba(255, 255, 255, 0.75);
+  font-weight: 500;
+  padding: 0.4rem 0.9rem;
+  border-radius: var(--radius-sm);
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.navbar-dark .nav-link:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.navbar-dark .nav-link.active {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.navbar .btn-outline-light {
+  border-color: rgba(255, 255, 255, 0.4);
+  font-weight: 500;
+}
+.navbar .btn-outline-light:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+/* Hamburger icon: 3 bars, built with plain divs so no icon library/JS bundle is needed */
+.navbar-toggler-custom {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: 40px;
+  height: 40px;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+.navbar-toggler-custom span {
+  display: block;
+  height: 2px;
+  width: 24px;
+  background: #fff;
+  border-radius: 2px;
+}
+
+/* Mobile dropdown menu: full-width stacked links under the navbar */
+.mobile-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.75rem 0 0.25rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  margin-top: 0.65rem;
+}
+.mobile-menu .nav-link {
+  padding: 0.65rem 0.75rem;
+  font-size: 1rem;
+}
+.mobile-menu-section {
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.5);
+  padding: 0.75rem 0.75rem 0.15rem;
+}
+
+/* ---------- Navbar icons ---------- */
+.nav-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.nav-caret {
+  width: 13px;
+  height: 13px;
+  margin-left: 2px;
+  flex-shrink: 0;
+}
+
+/* Highlighted quick-access link (Venta POS) — a cashier should find it instantly */
+.navbar-dark .nav-link.nav-link-primary {
+  background: var(--color-accent);
+  color: #fff;
+  font-weight: 600;
+}
+.navbar-dark .nav-link.nav-link-primary:hover {
+  background: var(--color-accent-dark);
+  color: #fff;
+}
+
+/* ---------- Dropdown menus (Inventario / Ventas / Administración) ---------- */
+.nav-dropdown {
+  position: relative;
+}
+
+.nav-dropdown-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.nav-dropdown-toggle.active .nav-caret {
+  transform: rotate(180deg);
+}
+
+.nav-dropdown-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 8px;
+  min-width: 230px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 16px 40px rgba(38, 36, 31, 0.22);
+  padding: 6px;
+  z-index: 1050; /* sits above page content regardless of scroll position */
+}
+
+.nav-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.92rem;
+}
+.nav-dropdown-item:hover {
+  background: var(--color-primary-tint);
+  color: var(--color-primary-dark);
+}
+.nav-dropdown-item.active {
+  background: var(--color-primary-tint);
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}
+
+/* ---------- Buttons ---------- */
+.btn { font-weight: 500; border-radius: var(--radius-sm); }
+
+.btn-primary {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+.btn-primary:hover, .btn-primary:focus {
+  background: var(--color-accent-dark);
+  border-color: var(--color-accent-dark);
+}
+
+.btn-outline-primary {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+.btn-outline-primary:hover {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.btn-success {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+.btn-success:hover, .btn-success:focus {
+  background: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+}
+
+.btn-danger, .btn-outline-danger:hover {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+}
+.btn-outline-danger {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.btn-lg { border-radius: var(--radius-md); font-size: 1.05rem; }
+
+/* ---------- Cards ---------- */
+.card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+.card-header {
+  background: var(--color-surface-sunken);
+  border-bottom: 1px solid var(--color-border);
+  font-weight: 600;
+  border-top-left-radius: var(--radius-lg) !important;
+  border-top-right-radius: var(--radius-lg) !important;
+}
+
+/* ---------- Tables ---------- */
+.table {
+  --bs-table-bg: transparent;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.table thead th {
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+  border-bottom: 2px solid var(--color-border);
+  font-weight: 600;
+}
+.table td { border-color: var(--color-border); vertical-align: middle; }
+.table-hover tbody tr:hover { background: var(--color-primary-tint); }
+.table-striped > tbody > tr:nth-of-type(odd) > * { background-color: var(--color-surface-sunken); }
+
+/* ---------- Badges ---------- */
+.badge { font-weight: 600; letter-spacing: 0.01em; border-radius: 999px; padding: 0.4em 0.75em; }
+.badge.bg-success { background: var(--color-primary) !important; }
+.badge.bg-danger { background: var(--color-danger) !important; }
+.badge.bg-secondary { background: var(--color-muted) !important; }
+.badge.bg-warning { background: var(--color-accent) !important; color: #fff !important; }
+
+/* ---------- Forms ---------- */
+.form-control, .form-select {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 0.8rem;
+}
+.form-control:focus, .form-select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-tint);
+}
+.form-label { font-weight: 500; font-size: 0.88rem; color: var(--color-ink); }
+.form-control-lg { border-radius: var(--radius-md); }
+
+/* ---------- Modals ---------- */
+.modal-content { border-radius: var(--radius-lg); border: none; box-shadow: 0 12px 40px rgba(38, 36, 31, 0.2); }
+.modal-header { border-bottom: 1px solid var(--color-border); }
+.modal-footer { border-top: 1px solid var(--color-border); }
+
+/* ---------- Alerts ---------- */
+.alert { border: none; border-radius: var(--radius-md); font-weight: 500; }
+.alert-danger { background: var(--color-danger-tint); color: var(--color-danger-dark); }
+.alert-success { background: var(--color-primary-tint); color: var(--color-primary-dark); }
+
+/* ---------- Pagination ---------- */
+.page-link { color: var(--color-primary); border-color: var(--color-border); cursor: pointer; }
+.page-item.active .page-link { background: var(--color-primary); border-color: var(--color-primary); }
+
+/* ---------- List group (search dropdowns) ---------- */
+.list-group-item-action:hover { background: var(--color-primary-tint); }
+
+/* ============================================================
+   POS — cashier screen: big, fast, unmistakable at a glance
+   ============================================================ */
+.pos-total-card {
+  background: var(--color-primary-dark);
+  color: #fff;
+  border: none;
+}
+.pos-total-card .pos-total-label {
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(255,255,255,0.7);
+}
+.pos-total-card .pos-total-amount {
+  font-family: var(--font-mono);
+  font-size: 2.5rem;
+  font-weight: 600;
+}
+
+.pos-qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.pos-qty-stepper button {
+  width: 34px;
+  height: 34px;
+  border: none;
+  background: var(--color-surface-sunken);
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--color-primary-dark);
+  line-height: 1;
+  cursor: pointer;
+}
+.pos-qty-stepper button:hover { background: var(--color-primary-tint); }
+.pos-qty-stepper button:disabled { opacity: 0.4; cursor: not-allowed; }
+.pos-qty-stepper span {
+  width: 40px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.pos-scan-input {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-md);
+}
+.pos-scan-input:focus {
+  box-shadow: 0 0 0 4px var(--color-primary-tint);
+}
+
+/* Money figures throughout the app read as a receipt would */
+.money { font-family: var(--font-mono); font-weight: 500; }
+
+/* ============================================================
+   RECEIPT — signature element: looks like real thermal paper
+   ============================================================ */
+#receipt-print {
+  font-family: var(--font-mono);
+  background: var(--color-surface);
+  border: none !important;
+  border-radius: 0;
+  padding: 1.5rem 1.25rem !important;
+  position: relative;
+  box-shadow: 0 1px 2px rgba(38,36,31,0.05), 0 8px 24px rgba(38,36,31,0.08);
+}
+#receipt-print::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 0;
+  right: 0;
+  height: 16px;
+  background:
+    linear-gradient(-45deg, var(--color-bg) 8px, transparent 0),
+    linear-gradient(45deg, var(--color-bg) 8px, transparent 0);
+  background-size: 16px 16px;
+  background-repeat: repeat-x;
+}
+#receipt-print::after {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  left: 0;
+  right: 0;
+  height: 16px;
+  background:
+    linear-gradient(135deg, var(--color-bg) 8px, transparent 0),
+    linear-gradient(-135deg, var(--color-bg) 8px, transparent 0);
+  background-size: 16px 16px;
+  background-repeat: repeat-x;
+}
+#receipt-print h5 { font-family: var(--font-mono); font-weight: 600; letter-spacing: 0.02em; }
+#receipt-print hr { border-top: 1px dashed var(--color-border); opacity: 1; }
+
+/* ---------- Thermal ticket layout (NOTA DE VENTA format) ---------- */
+.thermal-ticket {
+  font-family: 'Courier New', var(--font-mono), monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ink);
+  width: 100%;
+  max-width: 302px; /* ≈ 80mm at 96dpi, for the on-screen preview */
+  margin: 0 auto;
+}
+.thermal-ticket .tt-center { text-align: center; }
+.thermal-ticket .tt-bold { font-weight: 700; }
+.thermal-ticket .tt-small { font-size: 10px; }
+.thermal-ticket .tt-mt { margin-top: 6px; }
+.thermal-ticket .tt-store-name { font-size: 14px; letter-spacing: 0.03em; }
+
+.thermal-ticket .tt-divider {
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: 11px;
+  letter-spacing: -0.02em;
+}
+
+.thermal-ticket .tt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+/* Fixed-width columns for the item table so nothing wraps or overflows
+   regardless of how long a product name is — the description column
+   truncates with an ellipsis instead of pushing the price columns off. */
+.thermal-ticket .tt-col-cant  { flex: 0 0 30px; }
+.thermal-ticket .tt-col-desc  { flex: 1 1 auto; min-width: 0; }
+.thermal-ticket .tt-col-pu    { flex: 0 0 44px; text-align: right; }
+.thermal-ticket .tt-col-total { flex: 0 0 62px; text-align: right; }
+
+.thermal-ticket .tt-truncate {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 58mm register variant: apply this class on #receipt-print (e.g. via a size
+   toggle) for narrower thermal printers — trims the fixed columns and drops
+   the store subtitle line so the row still fits in ~half the width. */
+.thermal-ticket.tt-58mm { max-width: 218px; font-size: 11px; }
+.thermal-ticket.tt-58mm .tt-col-desc { max-width: 90px; }
+
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 0;
+  }
+  .thermal-ticket {
+    max-width: 80mm;
+    font-size: 12px;
+  }
+  /* Browsers print their own header/footer (URL, date, page number) outside any
+     CSS control — the person printing needs to switch that off once in the print
+     dialog ("More settings" → uncheck "Headers and footers"). No stylesheet can
+     suppress it; @page margin: 0 above only removes the page's own margins. */
+}
+
+/* ---------- Login ---------- */
+.auth-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg);
+}
+.auth-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 2.5rem 2rem;
+}
+.auth-card h1, .auth-card h2 {
+  font-size: 1.6rem;
+  text-align: center;
+  margin-bottom: 1.75rem;
+}
+
+/* ---------- Responsive tables: horizontal scroll instead of squeezing/breaking ---------- */
+.table-responsive-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--radius-md);
+}
+
+/* ---------- POS mobile cart (card list instead of a wide table) ---------- */
+.pos-cart-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.6rem;
+}
+.pos-cart-card .pos-cart-name { font-weight: 600; }
+.pos-cart-card .pos-cart-code { color: var(--color-muted); font-size: 0.8rem; }
+
+/* ---------- Touch targets: comfortably tappable on a phone ---------- */
+@media (max-width: 767.98px) {
+  .pos-qty-stepper button { width: 42px; height: 42px; font-size: 1.3rem; }
+  .pos-qty-stepper span { width: 44px; font-size: 1.05rem; }
+  .btn-lg { padding: 0.85rem 1rem; }
+  .container-fluid, .container { padding-left: 1rem; padding-right: 1rem; }
+  h2 { font-size: 1.4rem; }
+}
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Motion respected ---------- */
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+/* ---------- Print: only the receipt ---------- */
+@media print {
+  body * { visibility: hidden; }
+  #receipt-print, #receipt-print * { visibility: visible; }
+  #receipt-print {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    box-shadow: none;
+  }
+  .no-print { display: none !important; }
+}
+
+/* ============================================================
+   REPORT VIEWER MODAL — embedded PDF viewer with toolbar
+   ============================================================ */
+.report-viewer-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 1080;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.report-viewer-dialog {
+  width: 100%;
+  max-width: 900px;
+  height: 85vh;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.report-viewer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  background: var(--color-primary-dark);
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.report-viewer-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.report-viewer-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.rv-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #fff;
+  padding: 0.45rem 0.8rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.rv-btn svg { width: 16px; height: 16px; }
+.rv-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.24); }
+.rv-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.rv-btn-close {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+}
+.rv-btn-close:hover:not(:disabled) { background: var(--color-danger-dark); }
+
+.report-viewer-body {
+  flex: 1;
+  position: relative;
+  background: #525659; /* neutral gray behind the page, like desktop PDF readers */
+}
+
+.report-viewer-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}
+
+.report-viewer-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  color: #fff;
+  font-weight: 500;
+}
+
+.rv-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: rv-spin 0.8s linear infinite;
+}
+@keyframes rv-spin { to { transform: rotate(360deg); } }
+
+.report-viewer-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  padding: 2rem;
+  text-align: center;
+  font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .report-viewer-overlay { padding: 0; }
+  .report-viewer-dialog { height: 100vh; max-width: 100%; border-radius: 0; }
+}
+
+/* ============================================================
+   PUBLIC CATALOG PAGE — standalone storefront layout, no internal navbar
+   ============================================================ */
+.public-catalog {
+  min-height: 100vh;
+  background: var(--color-bg);
+}
+
+.public-catalog-header {
+  background: var(--color-primary-dark);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem 1.5rem;
+}
+.public-catalog-header h1 {
+  font-size: 1.5rem;
+  color: #fff;
+  margin: 0;
+}
+.public-catalog-header p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.9rem;
+}
+
+.public-catalog-body {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem;
+}
+
+/* 2-column layout: gallery on the left, order form pinned on the right —
+   stacks to one column on mobile since there's no room for both side by side. */
+.public-catalog-body-2col {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+.catalog-form-col {
+  position: sticky;
+  top: 1.5rem;
+}
+@media (max-width: 860px) {
+  .public-catalog-body-2col {
+    grid-template-columns: 1fr;
+  }
+  .catalog-form-col {
+    position: static;
+  }
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+.gallery-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+.gallery-card img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  display: block;
+}
+.gallery-card-body {
+  padding: 0.75rem 1rem;
+}
+.gallery-card-body p {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+.gallery-card-tag {
+  display: inline-block;
+  background: var(--color-primary-tint);
+  color: var(--color-primary-dark);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  margin-bottom: 0.35rem;
+}
+.gallery-card-price {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--color-accent-dark);
+  margin-top: 0.4rem !important;
+}
+
+.order-form-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 1.75rem;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.photo-preview {
+  max-width: 160px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+}
+
+.public-catalog-footer {
+  text-align: center;
+  color: var(--color-muted);
+  padding: 1.5rem;
+  font-size: 0.85rem;
+}
+
+/* Photo shown on an internal custom-order card */
+.order-photo {
+  width: 100%;
+  max-height: 160px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- Custom order card (Pedidos personalizados) ---------- */
+.order-card {
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  overflow: hidden;
+}
+.order-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(38, 36, 31, 0.14);
+}
+.order-card-photo {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  display: block;
+}
+.status-badge {
+  font-size: 0.72rem;
+}
+
+.whatsapp-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #1FA855;
+  font-weight: 500;
+  font-size: 0.88rem;
+  text-decoration: none;
+}
+.whatsapp-link:hover { text-decoration: underline; color: #168A44; }
+.whatsapp-link svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+/* ---------- Reference photo inside the "Gestionar pedido" modal ---------- */
+.reference-photo-frame img {
+  width: 100%;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  cursor: zoom-in;
+  display: block;
+}
+
+/* ---------- Full-size image zoom overlay ---------- */
+.image-zoom-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  z-index: 1090;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  cursor: zoom-out;
+}
+.image-zoom-overlay img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--radius-md);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+.image-zoom-close {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.5rem;
+}

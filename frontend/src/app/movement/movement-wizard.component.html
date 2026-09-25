@@ -1,0 +1,94 @@
+<div class="container py-4" style="max-width: 800px;">
+  <h2 class="mb-4">Movement</h2>
+
+  <div class="alert alert-success" *ngIf="successMessage">{{ successMessage }}</div>
+  <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+  <ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+      <a class="nav-link" [class.active]="step === 1">Movement</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" [class.active]="step === 2">Movement Details</a>
+    </li>
+  </ul>
+
+  <!-- STEP 1 -->
+  <form *ngIf="step === 1" [formGroup]="headerForm" (ngSubmit)="goToStep2()">
+    <div class="mb-3">
+      <label class="form-label">Movement Type</label>
+      <select class="form-select" formControlName="movementType">
+        <option value="Entry">Entry</option>
+        <option value="Exit">Exit</option>
+      </select>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Date</label>
+      <input type="date" class="form-control" formControlName="date">
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Observation</label>
+      <textarea class="form-control" rows="2" formControlName="observation"></textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Next</button>
+  </form>
+
+  <!-- STEP 2 -->
+  <div *ngIf="step === 2">
+    <form [formGroup]="detailForm" (ngSubmit)="addProduct()" class="row g-2 align-items-start mb-3">
+      <div class="col-md-6 position-relative">
+        <label class="form-label">Product</label>
+        <input type="text" class="form-control" formControlName="search" placeholder="Search by code or name">
+        <div class="list-group position-absolute w-100 shadow-sm" style="z-index: 10;" *ngIf="searchResults.length">
+          <button type="button" class="list-group-item list-group-item-action"
+                  *ngFor="let p of searchResults" (click)="selectProduct(p)">
+            {{ p.code }} — {{ p.name }} (stock: {{ p.currentStock }})
+          </button>
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label">Quantity</label>
+        <input type="number" min="1" class="form-control" formControlName="quantity">
+      </div>
+
+      <div class="col-md-3 d-flex align-items-end">
+        <button type="submit" class="btn btn-outline-primary w-100">Add product</button>
+      </div>
+    </form>
+
+    <table class="table table-bordered">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Name</th>
+          <th>Quantity</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let d of details; let i = index">
+          <td>{{ d.productCode }}</td>
+          <td>{{ d.productName }}</td>
+          <td>{{ d.quantity }}</td>
+          <td>
+            <button class="btn btn-sm btn-outline-danger" (click)="removeDetail(i)">Remove</button>
+          </td>
+        </tr>
+        <tr *ngIf="!details.length">
+          <td colspan="4" class="text-center text-muted py-3">No products added yet.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="d-flex justify-content-between">
+      <button class="btn btn-secondary" (click)="backToStep1()">Back</button>
+      <button class="btn btn-success" [disabled]="saving" (click)="save()">
+        {{ saving ? 'Saving...' : 'Save' }}
+      </button>
+    </div>
+  </div>
+</div>

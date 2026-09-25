@@ -1,0 +1,81 @@
+<div class="public-catalog">
+  <header class="public-catalog-header">
+    <img src="assets/logo-icon.png" alt="" width="48" height="48">
+    <div>
+      <h1>Negocios Jack</h1>
+      <p>Detalles personalizados para toda ocasión</p>
+    </div>
+  </header>
+
+  <main class="public-catalog-body-2col">
+    <!-- LEFT: gallery -->
+    <section class="catalog-gallery-col">
+      <h2>Nuestros trabajos</h2>
+      <p class="text-muted">Cumpleaños, Día del Niño, aniversarios, baby shower... cada detalle se arma a tu gusto.</p>
+
+      <div class="text-center text-muted py-4" *ngIf="loadingGallery">Cargando...</div>
+
+      <div class="gallery-grid" *ngIf="!loadingGallery">
+        <div class="gallery-card" *ngFor="let item of gallery">
+          <img [src]="apiOrigin + item.imageUrl" [alt]="item.title">
+          <div class="gallery-card-body">
+            <span class="gallery-card-tag" *ngIf="item.occasion">{{ item.occasion }}</span>
+            <strong>{{ item.title }}</strong>
+            <p *ngIf="item.description">{{ item.description }}</p>
+            <p class="gallery-card-price" *ngIf="item.startingPrice">Desde S/ {{ item.startingPrice.toFixed(2) }}</p>
+          </div>
+        </div>
+        <div class="text-center text-muted py-4 w-100" *ngIf="!gallery.length">
+          Muy pronto vamos a subir ejemplos de nuestros trabajos aquí.
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: order form -->
+    <section class="catalog-form-col">
+      <div class="order-form-card">
+        <h2>Cuéntanos qué necesitas</h2>
+
+        <div class="alert alert-success" *ngIf="submitSuccess">
+          ¡Pedido recibido! Te llevamos a WhatsApp para confirmarlo con nosotros.
+        </div>
+        <div class="alert alert-danger" *ngIf="submitError">{{ submitError }}</div>
+
+        <form [formGroup]="orderForm" (ngSubmit)="submit()">
+          <div class="mb-3">
+            <label class="form-label">Tu nombre</label>
+            <input type="text" class="form-control" formControlName="customerName">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Tu WhatsApp / celular</label>
+            <input type="tel" class="form-control" formControlName="customerPhone">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Ocasión</label>
+            <select class="form-select" formControlName="occasion">
+              <option value="" disabled selected>Elige una ocasión</option>
+              <option *ngFor="let o of occasions" [value]="o">{{ o }}</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Cuéntanos qué te gustaría incluir o el mensaje que quieres</label>
+            <textarea class="form-control" rows="3" formControlName="message"></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Una foto de referencia (opcional)</label>
+            <input type="file" class="form-control" accept="image/*" (change)="onPhotoSelected($event)">
+            <img *ngIf="photoPreviewUrl" [src]="photoPreviewUrl" class="photo-preview mt-2" alt="Vista previa">
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100" [disabled]="submitting">
+            {{ submitting ? 'Enviando...' : 'Enviar pedido' }}
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="public-catalog-footer">
+    <p>¿Prefieres coordinar por WhatsApp directamente? Escríbenos.</p>
+  </footer>
+</div>

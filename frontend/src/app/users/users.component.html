@@ -1,0 +1,118 @@
+<div class="container-fluid py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Employees</h2>
+    <button class="btn btn-primary" (click)="openNewModal()">New employee</button>
+  </div>
+
+  <div class="alert alert-success" *ngIf="successMessage">{{ successMessage }}</div>
+
+  <div class="table-responsive-wrap">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let u of users">
+          <td>{{ u.fullName }}</td>
+          <td>{{ u.email }}</td>
+          <td>
+            <span class="badge bg-secondary" *ngFor="let r of u.roles">{{ r }}</span>
+          </td>
+          <td>
+            <span class="badge" [ngClass]="u.isActive ? 'bg-success' : 'bg-danger'">
+              {{ u.isActive ? 'Active' : 'Deactivated' }}
+            </span>
+          </td>
+          <td class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-primary" (click)="openResetModal(u)">Reset password</button>
+            <button class="btn btn-sm" [ngClass]="u.isActive ? 'btn-outline-danger' : 'btn-outline-success'"
+                    (click)="toggleActive(u)">
+              {{ u.isActive ? 'Deactivate' : 'Reactivate' }}
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="!users.length">
+          <td colspan="5" class="text-center text-muted py-4">No employees yet.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- New employee modal -->
+<div class="modal fade show d-block" tabindex="-1" *ngIf="showNewModal" style="background: rgba(0,0,0,0.5);">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form [formGroup]="newForm" (ngSubmit)="createUser()">
+        <div class="modal-header">
+          <h5 class="modal-title">New employee</h5>
+          <button type="button" class="btn-close" (click)="closeNewModal()"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+          <div class="mb-3">
+            <label class="form-label">Full name</label>
+            <input type="text" class="form-control" formControlName="fullName">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Email</label>
+            <input type="email" class="form-control" formControlName="email">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Password</label>
+            <input type="text" class="form-control" formControlName="password">
+            <small class="text-muted">Mínimo 6 caracteres. Compártela con el empleado por un medio seguro.</small>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Role</label>
+            <select class="form-select" formControlName="role">
+              <option value="Operator">Operator (vende, no toca catálogo)</option>
+              <option value="Admin">Admin (acceso total)</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeNewModal()">Close</button>
+          <button type="submit" class="btn btn-primary" [disabled]="savingNew">
+            {{ savingNew ? 'Saving...' : 'Save' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Reset password modal -->
+<div class="modal fade show d-block" tabindex="-1" *ngIf="resettingUser" style="background: rgba(0,0,0,0.5);">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form [formGroup]="resetForm" (ngSubmit)="submitReset()">
+        <div class="modal-header">
+          <h5 class="modal-title">Reset password — {{ resettingUser.fullName }}</h5>
+          <button type="button" class="btn-close" (click)="closeResetModal()"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+          <div class="mb-3">
+            <label class="form-label">New password</label>
+            <input type="text" class="form-control" formControlName="newPassword">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeResetModal()">Close</button>
+          <button type="submit" class="btn btn-primary" [disabled]="savingReset">
+            {{ savingReset ? 'Saving...' : 'Save' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

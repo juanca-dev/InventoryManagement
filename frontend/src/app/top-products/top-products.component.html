@@ -1,0 +1,54 @@
+<div class="container-fluid py-4">
+  <h2 class="mb-4">Productos más / menos vendidos</h2>
+
+  <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+    <div class="btn-group">
+      <button class="btn" [ngClass]="order === 'desc' ? 'btn-primary' : 'btn-outline-primary'" (click)="setOrder('desc')">
+        Más vendidos
+      </button>
+      <button class="btn" [ngClass]="order === 'asc' ? 'btn-primary' : 'btn-outline-primary'" (click)="setOrder('asc')">
+        Menos vendidos
+      </button>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      <label class="form-label mb-0">Desde</label>
+      <input type="date" class="form-control" style="max-width: 170px;" [(ngModel)]="startDate" (ngModelChange)="load()">
+      <label class="form-label mb-0">Hasta</label>
+      <input type="date" class="form-control" style="max-width: 170px;" [(ngModel)]="endDate" (ngModelChange)="load()">
+      <button class="btn btn-outline-secondary btn-sm" *ngIf="startDate || endDate"
+              (click)="startDate=''; endDate=''; load()">
+        Limpiar fechas
+      </button>
+    </div>
+  </div>
+
+  <div class="table-responsive-wrap">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Código</th>
+          <th>Producto</th>
+          <th>Cantidad vendida</th>
+          <th style="width: 200px;"></th>
+          <th>Ingresos generados</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of products">
+          <td>{{ p.code }}</td>
+          <td>{{ p.name }}</td>
+          <td class="money fw-bold">{{ p.quantitySold }}</td>
+          <td>
+            <div class="pos-total-card" style="height: 10px; border-radius: 999px; padding: 0;"
+                 [style.width.%]="barWidth(p)"></div>
+          </td>
+          <td class="money">S/ {{ p.totalRevenue.toFixed(2) }}</td>
+        </tr>
+        <tr *ngIf="!products.length && !loading">
+          <td colspan="5" class="text-center text-muted py-4">No hay ventas registradas en este rango de fechas.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

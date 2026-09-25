@@ -1,0 +1,37 @@
+<div class="report-viewer-overlay" *ngIf="visible" (click)="close()">
+  <div class="report-viewer-dialog" (click)="$event.stopPropagation()">
+
+    <div class="report-viewer-toolbar">
+      <span class="report-viewer-title">{{ title }}</span>
+
+      <div class="report-viewer-actions">
+        <button type="button" class="rv-btn" (click)="print()" [disabled]="loading || !safePdfUrl" title="Imprimir">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Imprimir
+        </button>
+
+        <button type="button" class="rv-btn" *ngIf="hasExcel" (click)="exportExcel()" [disabled]="loading" title="Exportar a Excel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 6 6M15 15l-6 6"/></svg>
+          Excel
+        </button>
+
+        <button type="button" class="rv-btn rv-btn-close" (click)="close()" title="Cerrar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="report-viewer-body">
+      <div class="report-viewer-loading" *ngIf="loading">
+        <div class="rv-spinner"></div>
+        <span>Generando reporte...</span>
+      </div>
+
+      <div class="report-viewer-error" *ngIf="errorMessage && !loading">{{ errorMessage }}</div>
+
+      <iframe #pdfFrame *ngIf="safePdfUrl && !loading && !errorMessage"
+              [src]="safePdfUrl" class="report-viewer-iframe" title="Vista previa del reporte"></iframe>
+    </div>
+
+  </div>
+</div>

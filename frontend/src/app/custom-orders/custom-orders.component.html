@@ -1,0 +1,129 @@
+<div class="container-fluid py-4">
+  <h2 class="mb-4">Pedidos de Detalles Personalizados</h2>
+
+  <div class="mb-3 d-flex align-items-center gap-3">
+    <label class="form-label mb-0">Filtrar por estado:</label>
+    <select class="form-select" style="max-width: 220px;" [(ngModel)]="filterStatus" (ngModelChange)="load()">
+      <option value="">Todos</option>
+      <option *ngFor="let s of statuses" [value]="s">{{ statusLabel(s) }}</option>
+    </select>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-md-6 col-lg-4" *ngFor="let order of orders">
+      <div class="card h-100 order-card" (click)="openEdit(order)">
+        <img *ngIf="order.photoUrl" [src]="apiOrigin + order.photoUrl" class="order-card-photo" alt="">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <strong>{{ order.customerName }}</strong>
+            <span class="badge status-badge"
+                  [ngClass]="{
+                    'bg-secondary': order.status === 'Pending',
+                    'bg-primary': order.status === 'InProgress',
+                    'bg-success': order.status === 'Ready',
+                    'bg-dark': order.status === 'Delivered',
+                    'bg-danger': order.status === 'Cancelled'
+                  }">
+              {{ statusLabel(order.status) }}
+            </span>
+          </div>
+
+          <p class="mb-1 small text-muted">{{ order.occasion }}</p>
+
+          <a class="whatsapp-link" [href]="whatsappUrl(order.customerPhone)" target="_blank"
+             rel="noopener" (click)="$event.stopPropagation()">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 6.3A8.9 8.9 0 0 0 12 4a8.9 8.9 0 0 0-7.7 13.4L3 21l3.7-1.3A8.9 8.9 0 0 0 12 21a8.9 8.9 0 0 0 8.9-8.9c0-2.4-1-4.6-2.8-6.3ZM12 19.3a7.3 7.3 0 0 1-3.9-1.1l-.3-.2-2.6.9.9-2.5-.2-.3A7.4 7.4 0 1 1 12 19.3Zm4-5.5c-.2-.1-1.3-.6-1.5-.7-.2-.1-.3-.1-.5.1-.1.2-.5.7-.6.8-.1.1-.2.2-.4.1-.2-.1-.9-.3-1.7-1.1-.6-.6-1-1.3-1.2-1.5-.1-.2 0-.3.1-.4l.3-.4c.1-.1.1-.2.2-.4 0-.1 0-.3 0-.4l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.1 0-.4 0-.6.3-.2.2-.8.8-.8 1.9s.8 2.2 1 2.4c.1.1 1.6 2.5 4 3.5.6.2 1 .4 1.3.5.6.2 1.1.1 1.5.1.5-.1 1.3-.5 1.5-1 .2-.5.2-.9.1-1Z"/></svg>
+            {{ order.customerPhone }}
+          </a>
+
+          <p class="mb-1 mt-2 money fw-bold" *ngIf="order.price">S/ {{ order.price.toFixed(2) }}</p>
+          <p class="mb-0 small text-muted" *ngIf="order.dueDate">
+            Entrega: {{ order.dueDate | date:'dd/MM/yyyy HH:mm' }}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center text-muted py-5 w-100" *ngIf="!orders.length && !loading">
+      No hay pedidos {{ filterStatus ? 'con ese estado' : 'todavía' }}.
+    </div>
+  </div>
+</div>
+
+<!-- Manage order modal -->
+<div class="modal fade show d-block" tabindex="-1" *ngIf="editingOrder" style="background: rgba(0,0,0,0.5);">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Gestionar pedido — {{ editingOrder.customerName }}</h5>
+        <button type="button" class="btn-close" (click)="closeEdit()"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-4">
+          <div class="col-md-5">
+            <div class="reference-photo-frame" *ngIf="editingOrder.photoUrl">
+              <img [src]="apiOrigin + editingOrder.photoUrl" alt="Foto de referencia"
+                   (click)="openZoom(apiOrigin + editingOrder.photoUrl)">
+              <div class="d-flex gap-2 mt-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm flex-fill"
+                        (click)="openZoom(apiOrigin + editingOrder!.photoUrl!)">
+                  Ver en grande
+                </button>
+                <a class="btn btn-outline-secondary btn-sm flex-fill" [href]="apiOrigin + editingOrder.photoUrl"
+                   download target="_blank" rel="noopener">
+                  Descargar
+                </a>
+              </div>
+            </div>
+            <p class="text-muted small" *ngIf="!editingOrder.photoUrl">El cliente no adjuntó foto de referencia.</p>
+
+            <hr>
+            <p class="mb-1"><strong>Ocasión:</strong> {{ editingOrder.occasion }}</p>
+            <p class="mb-1"><strong>Celular:</strong>
+              <a [href]="whatsappUrl(editingOrder.customerPhone)" target="_blank" rel="noopener">{{ editingOrder.customerPhone }}</a>
+            </p>
+            <p class="mb-0" *ngIf="editingOrder.message"><strong>Mensaje del cliente:</strong><br>"{{ editingOrder.message }}"</p>
+          </div>
+
+          <div class="col-md-7">
+            <div class="mb-3">
+              <label class="form-label">Estado</label>
+              <select class="form-select" [(ngModel)]="editStatus">
+                <option *ngFor="let s of statuses" [value]="s">{{ statusLabel(s) }}</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Fecha y hora límite de entrega</label>
+              <input type="datetime-local" class="form-control" [(ngModel)]="editDueDate">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Precio / costo cotizado (S/)</label>
+              <input type="number" min="0" step="0.10" class="form-control" [(ngModel)]="editPrice">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Notas / observaciones internas</label>
+              <textarea class="form-control" rows="3" placeholder="Detalles de fabricación, materiales, pendientes..." [(ngModel)]="editNotes"></textarea>
+            </div>
+
+            <button type="button" class="btn btn-outline-primary w-100" [disabled]="!editPrice" (click)="chargeInPos()">
+              Cargar a Venta POS
+            </button>
+            <small class="text-muted d-block mt-1" *ngIf="!editPrice">Ingresa un precio cotizado para poder cobrarlo.</small>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeEdit()">Cerrar</button>
+        <button type="button" class="btn btn-primary" [disabled]="saving" (click)="saveEdit()">
+          {{ saving ? 'Guardando...' : 'Guardar cambios' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Full-size image zoom -->
+<div class="image-zoom-overlay" *ngIf="zoomedImageUrl" (click)="closeZoom()">
+  <img [src]="zoomedImageUrl" alt="">
+  <button type="button" class="btn-close btn-close-white image-zoom-close" (click)="closeZoom()"></button>
+</div>

@@ -1,0 +1,371 @@
+using InventoryDB.Data;
+using InventoryDB.DTOs;
+using InventoryDB.Entities;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
+
+namespace InventoryDB.Controllers
+{
+    // Módulo de venta rápida (POS) para mostrador. Internamente registra una salida
+    // de stock (Movement tipo Exit) igual que MovementsController, pero devuelve
+    // los datos ya armados para imprimir un ticket (precios, pagos, vuelto).
+    [ApiController]
+    [Route("api/sales")]
+    [Authorize(Roles = "Admin,Operator")]
+    public class SalesController : ControllerBase
+    {
+        // Marks a Movement as coming from the POS, so history/summary queries can filter it
+        // apart from manual Entry/Exit movements registered via the Movement wizard.
+        private const string SaleObservation = "Venta mostrador (POS)";
+        private const string CashMethod = "Efectivo";
+        private const string CreditMethod = "Fiado";
+
+        private readonly ApplicationDbContext _context;
+
+        public SalesController(ApplicationDbContext context)
+        {
+            _context = context;
+        }
+
+        // POST /api/sales
+        [HttpPost]
+        public async Task<ActionResult<SaleReceiptDto>> CreateSale([FromBody] SaleCreateDto dto)
+        {
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+            if (dto.Items == null || dto.Items.Count == 0)
+                return BadRequest(new { message = "Debe agregar al menos un producto a la venta." });
+            if (dto.Payments == null || dto.Payments.Count == 0)
+                return BadRequest(new { message = "Debe registrar al menos un método de pago." });
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
+            var cajero = User.FindFirstValue(ClaimTypes.Name) ?? "—";
+
+            // Every "Fiado" payment line must name a customer — that's who owes the money.
+            var fiadoLines = dto.Payments.Where(p => p.Method == CreditMethod).ToList();
+            if (fiadoLines.Any(p => p.CustomerId == null))
+                return BadRequest(new { message = "Selecciona un cliente para el pago al fiado." });
+
+            Dictionary<int, Customer> customersById = new();
+            if (fiadoLines.Any())
+            {
+                var customerIds = fiadoLines.Select(p => p.CustomerId!.Value).Distinct().ToList();
+                customersById = await _context.Customers
+                    .Where(c => customerIds.Contains(c.Id) && c.IsActive)
+                    .ToDictionaryAsync(c => c.Id);
+
+                var missingCustomers = customerIds.Where(id => !customersById.ContainsKey(id)).ToList();
+                if (missingCustomers.Any())
+                    return BadRequest(new { message = "Uno o más clientes no existen o están inactivos.", customerIds = missingCustomers });
+            }
+
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var productIds = dto.Items.Select(i => i.ProductId).Distinct().ToList();
+                var products = await _context.Products
+                    .Where(p => productIds.Contains(p.Id))
+                    .ToDictionaryAsync(p => p.Id);
+
+                var missing = productIds.Where(id => !products.ContainsKey(id)).ToList();
+                if (missing.Any())
+                    return BadRequest(new { message = "Algunos productos no existen.", productIds = missing });
+
+                var requestedByProduct = dto.Items
+                    .GroupBy(i => i.ProductId)
+                    .ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity));
+
+                var insufficient = new List<InsufficientStockItem>();
+                foreach (var (productId, requestedQty) in requestedByProduct)
+                {
+                    var product = products[productId];
+                    if (product.CurrentStock < requestedQty)
+                    {
+                        insufficient.Add(new InsufficientStockItem
+                        {
+                            ProductId = product.Id,
+                            ProductCode = product.Code,
+                            Requested = requestedQty,
+                            Available = product.CurrentStock
+                        });
+                    }
+                }
+
+                if (insufficient.Any())
+                {
+                    await transaction.RollbackAsync();
+                    return BadRequest(new { message = "Stock insuficiente para uno o más productos.", items = insufficient });
+                }
+
+                // ---- Compute the sale total first, so we can validate the payments against it ----
+                decimal total = dto.Items.Sum(i => products[i.ProductId].Price * i.Quantity);
+                decimal totalReceived = dto.Payments.Sum(p => p.Amount);
+                decimal cashReceived = dto.Payments.Where(p => p.Method == CashMethod).Sum(p => p.Amount);
+
+                if (totalReceived < total)
+                {
+                    await transaction.RollbackAsync();
+                    return BadRequest(new
+                    {
+                        message = $"El monto pagado (S/ {totalReceived:F2}) es menor al total de la venta (S/ {total:F2})."
+                    });
+                }
+
+                decimal change = totalReceived - total;
+
+                // Change can only be handed back from the cash portion — you can't "return"
+                // money on a card/Yape/Plin payment, so cash paid must cover any overpayment.
+                if (change > cashReceived)
+                {
+                    await transaction.RollbackAsync();
+                    return BadRequest(new
+                    {
+                        message = "El vuelto no puede ser mayor al efectivo recibido. Verifica los métodos de pago."
+                    });
+                }
+
+                var movement = new Movement
+                {
+                    MovementType = MovementType.Exit,
+                    Date = DateTime.UtcNow,
+                    Observation = SaleObservation,
+                    CreatedByUserId = userId
+                };
+                _context.Movements.Add(movement);
+                await _context.SaveChangesAsync();
+
+                var receiptItems = new List<SaleReceiptItemDto>();
+
+                foreach (var item in dto.Items)
+                {
+                    var product = products[item.ProductId];
+
+                    _context.MovementDetails.Add(new MovementDetail
+                    {
+                        MovementId = movement.Id,
+                        ProductId = product.Id,
+                        Quantity = item.Quantity,
+                        UnitPrice = product.Price
+                    });
+
+                    product.CurrentStock -= item.Quantity;
+                    product.RecalculateStatus();
+
+                    receiptItems.Add(new SaleReceiptItemDto
+                    {
+                        ProductCode = product.Code,
+                        ProductName = product.Name,
+                        Quantity = item.Quantity,
+                        UnitPrice = product.Price,
+                        Subtotal = product.Price * item.Quantity
+                    });
+                }
+
+                foreach (var payment in dto.Payments)
+                {
+                    _context.SalePayments.Add(new SalePayment
+                    {
+                        MovementId = movement.Id,
+                        Method = payment.Method,
+                        Amount = payment.Amount
+                    });
+
+                    if (payment.Method == CreditMethod && payment.CustomerId.HasValue)
+                    {
+                        var customer = customersById[payment.CustomerId.Value];
+                        customer.Balance += payment.Amount;
+
+                        _context.CustomerTransactions.Add(new CustomerTransaction
+                        {
+                            CustomerId = customer.Id,
+                            Type = CustomerTransactionType.Charge,
+                            Amount = payment.Amount,
+                            MovementId = movement.Id,
+                            Note = $"Venta #{movement.Id}"
+                        });
+                    }
+                }
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return Ok(new SaleReceiptDto
+                {
+                    MovementId = movement.Id,
+                    Date = movement.Date,
+                    Cajero = cajero,
+                    Items = receiptItems,
+                    Total = total,
+                    Payments = dto.Payments.Select(p => new PaymentDetailDto { Method = p.Method, Amount = p.Amount }).ToList(),
+                    TotalReceived = totalReceived,
+                    Change = change
+                });
+            }
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
+
+        // GET /api/sales/history?date=2026-08-09&page=1&pageSize=20
+        // Lists past tickets (most recent first). Filter by a single day, or omit
+        // 'date' to see everything (paged).
+        [HttpGet("history")]
+        public async Task<ActionResult<PagedResult<SaleHistoryItemDto>>> GetHistory(
+            [FromQuery] DateOnly? date = null,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20)
+        {
+            if (page < 1) page = 1;
+            if (pageSize is < 1 or > 100) pageSize = 20;
+
+            var query = _context.Movements.AsNoTracking()
+                .Where(m => m.MovementType == MovementType.Exit && m.Observation == SaleObservation)
+                .Include(m => m.Details)
+                .AsQueryable();
+
+            if (date.HasValue)
+            {
+                var start = date.Value.ToDateTime(TimeOnly.MinValue);
+                var end = start.AddDays(1);
+                query = query.Where(m => m.Date >= start && m.Date < end);
+            }
+
+            var totalCount = await query.CountAsync();
+
+            var movements = await query
+                .OrderByDescending(m => m.Date)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            var items = movements.Select(m => new SaleHistoryItemDto
+            {
+                MovementId = m.Id,
+                Date = m.Date,
+                ItemCount = m.Details.Sum(d => d.Quantity),
+                Total = m.Details.Sum(d => (d.UnitPrice ?? 0) * d.Quantity)
+            }).ToList();
+
+            return Ok(new PagedResult<SaleHistoryItemDto>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                Page = page,
+                PageSize = pageSize
+            });
+        }
+
+        // GET /api/sales/{id}
+        // Re-fetches a past ticket in the same shape as the checkout response, for reprinting —
+        // including the original payment breakdown and change given.
+        [HttpGet("{id}")]
+        public async Task<ActionResult<SaleReceiptDto>> GetReceipt(int id)
+        {
+            var movement = await _context.Movements.AsNoTracking()
+                .Include(m => m.Details).ThenInclude(d => d.Product)
+                .FirstOrDefaultAsync(m => m.Id == id && m.MovementType == MovementType.Exit && m.Observation == SaleObservation);
+
+            if (movement == null) return NotFound(new { message = "Venta no encontrada." });
+
+            var payments = await _context.SalePayments.AsNoTracking()
+                .Where(sp => sp.MovementId == id)
+                .ToListAsync();
+
+            var items = movement.Details.Select(d => new SaleReceiptItemDto
+            {
+                ProductCode = d.Product?.Code ?? "-",
+                ProductName = d.Product?.Name ?? "-",
+                Quantity = d.Quantity,
+                UnitPrice = d.UnitPrice ?? 0,
+                Subtotal = (d.UnitPrice ?? 0) * d.Quantity
+            }).ToList();
+
+            var total = items.Sum(i => i.Subtotal);
+            var totalReceived = payments.Sum(p => p.Amount);
+
+            // Older sales (registered before payments/change existed) have no SalePayment rows.
+            // Fall back to a single "Efectivo" line equal to the total, with no change — so old
+            // tickets still render instead of showing an empty payment section.
+            var paymentDtos = payments.Any()
+                ? payments.Select(p => new PaymentDetailDto { Method = p.Method, Amount = p.Amount }).ToList()
+                : new List<PaymentDetailDto> { new() { Method = CashMethod, Amount = total } };
+
+            return Ok(new SaleReceiptDto
+            {
+                MovementId = movement.Id,
+                Date = movement.Date,
+                Cajero = "—", // historical CreatedByUserId isn't resolved to a display name here
+                Items = items,
+                Total = total,
+                Payments = paymentDtos,
+                TotalReceived = payments.Any() ? totalReceived : total,
+                Change = payments.Any() ? totalReceived - total : 0
+            });
+        }
+
+        // GET /api/sales/top-products?startDate=&endDate=&top=10&order=desc
+        // Ranks products by quantity sold in the given date range (all-time if omitted).
+        // order=desc → best sellers (default) | order=asc → slowest movers, for restocking decisions.
+        [HttpGet("top-products")]
+        public async Task<ActionResult<List<ProductSalesReportDto>>> GetTopProducts(
+            [FromQuery] DateTime? startDate = null,
+            [FromQuery] DateTime? endDate = null,
+            [FromQuery] int top = 10,
+            [FromQuery] string order = "desc")
+        {
+            if (top is < 1 or > 100) top = 10;
+
+            var query = _context.MovementDetails.AsNoTracking()
+                .Where(d => d.Movement!.MovementType == MovementType.Exit && d.Movement.Observation == SaleObservation)
+                .AsQueryable();
+
+            if (startDate.HasValue) query = query.Where(d => d.Movement!.Date >= startDate.Value);
+            if (endDate.HasValue) query = query.Where(d => d.Movement!.Date <= endDate.Value);
+
+            var grouped = await query
+                .GroupBy(d => new { d.ProductId, d.Product!.Code, d.Product.Name })
+                .Select(g => new ProductSalesReportDto
+                {
+                    ProductId = g.Key.ProductId,
+                    Code = g.Key.Code,
+                    Name = g.Key.Name,
+                    QuantitySold = g.Sum(d => d.Quantity),
+                    TotalRevenue = g.Sum(d => (d.UnitPrice ?? 0) * d.Quantity)
+                })
+                .ToListAsync();
+
+            var ordered = order.Equals("asc", StringComparison.OrdinalIgnoreCase)
+                ? grouped.OrderBy(p => p.QuantitySold)
+                : grouped.OrderByDescending(p => p.QuantitySold);
+
+            return Ok(ordered.Take(top).ToList());
+        }
+
+        // GET /api/sales/daily-summary?date=2026-08-09
+        // Cash register closing: total sold and number of tickets for a given day (defaults to today).
+        [HttpGet("daily-summary")]
+        public async Task<ActionResult<DailySummaryDto>> GetDailySummary([FromQuery] DateOnly? date = null)
+        {
+            var targetDate = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
+            var start = targetDate.ToDateTime(TimeOnly.MinValue);
+            var end = start.AddDays(1);
+
+            var movements = await _context.Movements.AsNoTracking()
+                .Where(m => m.MovementType == MovementType.Exit
+                            && m.Observation == SaleObservation
+                            && m.Date >= start && m.Date < end)
+                .Include(m => m.Details)
+                .ToListAsync();
+
+            return Ok(new DailySummaryDto
+            {
+                Date = targetDate,
+                TicketCount = movements.Count,
+                TotalSales = movements.Sum(m => m.Details.Sum(d => (d.UnitPrice ?? 0) * d.Quantity))
+            });
+        }
+    }
+}

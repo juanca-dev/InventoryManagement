@@ -1,0 +1,72 @@
+<div class="container-fluid py-4">
+  <h2 class="mb-4">Dashboard</h2>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="card shadow-sm">
+        <div class="card-header">Movement Trend</div>
+        <div class="card-body">
+          <canvas #movementsChart height="120"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card shadow-sm">
+        <div class="card-header">Products with low stock</div>
+        <div class="card-body p-0">
+          <table class="table table-striped mb-0">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Current</th>
+                <th>Minimum</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of lowStockProducts">
+                <td>{{ p.code }}</td>
+                <td>{{ p.name }}</td>
+                <td>
+                  <span class="badge" [ngClass]="p.status === 'OutOfStock' ? 'bg-danger' : 'bg-warning text-dark'">
+                    {{ p.currentStock }}
+                  </span>
+                </td>
+                <td>{{ p.minimumStock }}</td>
+              </tr>
+              <tr *ngIf="!lowStockProducts.length">
+                <td colspan="4" class="text-center text-muted py-3">No low-stock products.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card shadow-sm mt-4">
+        <div class="card-header">Expiring soon (next 7 days)</div>
+        <div class="card-body p-0">
+          <table class="table table-striped mb-0">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Expires</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of expiringProducts">
+                <td>{{ p.code }}</td>
+                <td>{{ p.name }}</td>
+                <td class="text-danger fw-bold">{{ p.expirationDate | date:'dd/MM/yyyy' }}</td>
+              </tr>
+              <tr *ngIf="!expiringProducts.length">
+                <td colspan="3" class="text-center text-muted py-3">Nothing expiring soon.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

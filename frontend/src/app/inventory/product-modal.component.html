@@ -1,0 +1,54 @@
+<div class="modal fade show d-block" tabindex="-1" *ngIf="visible" style="background: rgba(0,0,0,0.5);">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <div class="modal-header">
+          <h5 class="modal-title">{{ editingProduct ? 'Edit product' : 'New product' }}</h5>
+          <button type="button" class="btn-close" (click)="close()"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+          <div class="mb-3">
+            <label class="form-label">Code</label>
+            <input type="text" class="form-control" formControlName="code">
+            <small class="text-muted" *ngIf="editingProduct">El código no se puede modificar.</small>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Name</label>
+            <input type="text" class="form-control" formControlName="name">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Minimum Stock</label>
+            <input type="number" min="0" class="form-control" formControlName="minimumStock">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Current Stock</label>
+            <input type="number" min="0" class="form-control" formControlName="currentStock">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Price (S/)</label>
+            <input type="number" min="0" step="0.01" class="form-control" formControlName="price">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Category</label>
+            <select class="form-select" formControlName="category">
+              <option *ngFor="let c of categories" [value]="c">{{ c }}</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Expiration date (optional)</label>
+            <input type="date" class="form-control" formControlName="expirationDate">
+            <small class="text-muted">Déjalo vacío si el producto no vence.</small>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="close()">Close</button>
+          <button type="submit" class="btn btn-primary" [disabled]="saving">
+            {{ saving ? 'Saving...' : 'Save' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

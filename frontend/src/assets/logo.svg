@@ -1,0 +1,25 @@
+<svg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+  <!-- Placeholder logo: a little market stall with a scalloped awning.
+       Swap this file for the real store logo later — keep the same filename
+       (assets/logo.svg) so the navbar and favicon pick it up automatically. -->
+
+  <!-- store body -->
+  <rect x="6" y="14" width="28" height="20" rx="1.5" fill="#FAF7F1" stroke="#1F6F4A" stroke-width="1.5"/>
+
+  <!-- awning -->
+  <path d="M4 14 L8 5 H32 L36 14 Z" fill="#1F6F4A"/>
+
+  <!-- scalloped awning edge -->
+  <circle cx="8"  cy="14" r="2.4" fill="#1F6F4A"/>
+  <circle cx="14.4" cy="14" r="2.4" fill="#C1622B"/>
+  <circle cx="20.8" cy="14" r="2.4" fill="#1F6F4A"/>
+  <circle cx="27.2" cy="14" r="2.4" fill="#C1622B"/>
+  <circle cx="33.6" cy="14" r="2.4" fill="#1F6F4A"/>
+
+  <!-- door -->
+  <rect x="16" y="23" width="8" height="11" rx="0.5" fill="#1F6F4A"/>
+  <circle cx="22.2" cy="28.5" r="0.7" fill="#FAF7F1"/>
+
+  <!-- window -->
+  <rect x="9" y="18" width="5" height="5" rx="0.5" fill="#E4F0E9" stroke="#1F6F4A" stroke-width="1"/>
+</svg>

@@ -1,0 +1,85 @@
+<div class="container-fluid py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Inventory List</h2>
+    <div class="d-flex gap-2">
+      <button class="btn btn-outline-secondary" (click)="exportExcel()">Export Excel</button>
+      <button class="btn btn-primary" (click)="openNewProductModal()">New product</button>
+    </div>
+  </div>
+
+  <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+    <input type="text" class="form-control" style="max-width: 320px;"
+           placeholder="Search by code or name"
+           [(ngModel)]="search" (ngModelChange)="onSearchChange()">
+    <select class="form-select" style="max-width: 200px;" [(ngModel)]="category" (ngModelChange)="onCategoryChange()">
+      <option value="">All categories</option>
+      <option *ngFor="let c of categories" [value]="c">{{ c }}</option>
+    </select>
+    <div class="form-check">
+      <input class="form-check-input" type="checkbox" id="showInactive"
+             [(ngModel)]="showInactive" (ngModelChange)="onShowInactiveChange()">
+      <label class="form-check-label" for="showInactive">Show deactivated products</label>
+    </div>
+  </div>
+
+  <div class="table-responsive-wrap">
+  <table class="table table-hover align-middle">
+    <thead>
+      <tr>
+        <th>Product Code</th>
+        <th>Product Name</th>
+        <th>Category</th>
+        <th>Minimum Stock</th>
+        <th>Current Stock</th>
+        <th>Price</th>
+        <th>Expiration</th>
+        <th>Status</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let p of products" [class.table-secondary]="!p.isActive">
+        <td>{{ p.code }}</td>
+        <td>{{ p.name }}</td>
+        <td><span class="badge bg-secondary">{{ p.category }}</span></td>
+        <td>{{ p.minimumStock }}</td>
+        <td>{{ p.currentStock }}</td>
+        <td class="money">S/ {{ p.price.toFixed(2) }}</td>
+        <td [ngClass]="expirationClass(p)">{{ p.expirationDate ? (p.expirationDate | date:'dd/MM/yyyy') : '—' }}</td>
+        <td>
+          <span class="badge" *ngIf="p.isActive" [ngClass]="p.status === 'OutOfStock' ? 'bg-danger' : 'bg-success'">
+            {{ p.status === 'OutOfStock' ? 'Out of stock' : 'Available' }}
+          </span>
+          <span class="badge bg-secondary" *ngIf="!p.isActive">Deactivated</span>
+        </td>
+        <td class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-primary" (click)="openEditModal(p)">Edit</button>
+          <button class="btn btn-sm" [ngClass]="p.isActive ? 'btn-outline-danger' : 'btn-outline-success'"
+                  (click)="toggleActive(p)">
+            {{ p.isActive ? 'Deactivate' : 'Reactivate' }}
+          </button>
+        </td>
+      </tr>
+      <tr *ngIf="!products.length">
+        <td colspan="9" class="text-center text-muted py-4">No products found.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <nav *ngIf="totalPages() > 1">
+    <ul class="pagination">
+      <li class="page-item" [class.disabled]="page === 1">
+        <a class="page-link" (click)="goToPage(page - 1)">Previous</a>
+      </li>
+      <li class="page-item" *ngFor="let p of [].constructor(totalPages()); let i = index" [class.active]="page === i + 1">
+        <a class="page-link" (click)="goToPage(i + 1)">{{ i + 1 }}</a>
+      </li>
+      <li class="page-item" [class.disabled]="page === totalPages()">
+        <a class="page-link" (click)="goToPage(page + 1)">Next</a>
+      </li>
+    </ul>
+  </nav>
+
+  <app-product-modal (saved)="onProductSaved()"></app-product-modal>
+</div>

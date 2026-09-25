@@ -1,0 +1,41 @@
+## ---------- .NET / Visual Studio ----------
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+
+# Archivos de compilación
+*.dll
+*.exe
+*.pdb
+
+# Logs
+Logs/
+*.log
+
+# Configuración con datos sensibles (opcional: descomenta si no quieres subir tus settings reales)
+# appsettings.json
+appsettings.Development.json
+appsettings.*.json
+!appsettings.json
+
+## ---------- Angular / Node ----------
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/npm-debug.log
+frontend/yarn-error.log
+frontend/.env
+
+## ---------- General ----------
+*.env
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+
+## ---------- Uploads / datos generados ----------
+Uploads/

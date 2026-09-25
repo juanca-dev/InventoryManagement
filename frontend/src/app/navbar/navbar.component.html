@@ -1,0 +1,113 @@
+<nav class="navbar navbar-dark px-3">
+  <div class="d-flex align-items-center justify-content-between w-100">
+
+    <!-- BRAND -->
+    <a class="navbar-brand mb-0 d-flex align-items-center gap-2" routerLink="/dashboard">
+      <img src="assets/logo-icon.png" alt="" width="34" height="34">
+      Negocios Jack
+    </a>
+
+    <!-- Mobile hamburger -->
+    <button class="navbar-toggler-custom d-lg-none" (click)="toggleMobileMenu()" aria-label="Abrir menú">
+      <span></span><span></span><span></span>
+    </button>
+
+    <!-- DESKTOP NAV -->
+    <div class="d-none d-lg-flex align-items-center gap-2">
+
+      <!-- Accesos directos -->
+      <a class="nav-link nav-link-primary" routerLink="/pos" routerLinkActive="active">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3H8a2 2 0 0 0-2 2v2h12V5a2 2 0 0 0-2-2Z"/><path d="M12 12v4"/></svg>
+        Venta (POS)
+      </a>
+      <a class="nav-link" routerLink="/cash-closing" routerLinkActive="active">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M8 15h.01M12 15h4"/></svg>
+        Cierre de Caja
+      </a>
+
+      <!-- Dropdown: Inventario -->
+      <div class="nav-dropdown">
+        <button type="button" class="nav-link nav-dropdown-toggle" [class.active]="openDropdown === 'inventario'"
+                (click)="toggleDropdown('inventario', $event)">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          Inventario
+          <span class="badge bg-danger ms-1" *ngIf="lowStockCount > 0">{{ lowStockCount }}</span>
+          <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="nav-dropdown-menu" *ngIf="openDropdown === 'inventario'">
+          <a class="nav-dropdown-item" routerLink="/inventory" routerLinkActive="active" (click)="closeDropdown()">
+            Inventario
+            <span class="badge bg-danger ms-auto" *ngIf="lowStockCount > 0">{{ lowStockCount }}</span>
+          </a>
+          <a class="nav-dropdown-item" routerLink="/movement" routerLinkActive="active" (click)="closeDropdown()">Movimientos</a>
+          <a class="nav-dropdown-item" routerLink="/top-products" routerLinkActive="active" (click)="closeDropdown()">Productos destacados</a>
+        </div>
+      </div>
+
+      <!-- Dropdown: Ventas -->
+      <div class="nav-dropdown">
+        <button type="button" class="nav-link nav-dropdown-toggle" [class.active]="openDropdown === 'ventas'"
+                (click)="toggleDropdown('ventas', $event)">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          Ventas
+          <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="nav-dropdown-menu" *ngIf="openDropdown === 'ventas'">
+          <a class="nav-dropdown-item" routerLink="/sales-history" routerLinkActive="active" (click)="closeDropdown()">Historial de ventas</a>
+          <a class="nav-dropdown-item" routerLink="/customers" routerLinkActive="active" (click)="closeDropdown()">Clientes</a>
+          <a class="nav-dropdown-item" routerLink="/pedidos-personalizados" routerLinkActive="active" (click)="closeDropdown()">Pedidos personalizados</a>
+          <a class="nav-dropdown-item" routerLink="/galeria-catalogo" routerLinkActive="active" (click)="closeDropdown()">Galería del catálogo</a>
+        </div>
+      </div>
+
+      <!-- Dropdown: Administración -->
+      <div class="nav-dropdown">
+        <button type="button" class="nav-link nav-dropdown-toggle" [class.active]="openDropdown === 'administracion'"
+                (click)="toggleDropdown('administracion', $event)">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          Administración
+          <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="nav-dropdown-menu" *ngIf="openDropdown === 'administracion'">
+          <a class="nav-dropdown-item" routerLink="/dashboard" routerLinkActive="active" (click)="closeDropdown()">Panel</a>
+          <a class="nav-dropdown-item" routerLink="/users" routerLinkActive="active" (click)="closeDropdown()">Empleados</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sesión -->
+    <div class="d-none d-lg-block">
+      <button class="btn btn-outline-light btn-sm d-flex align-items-center gap-1" (click)="logout()">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        Finalizar sesión
+      </button>
+    </div>
+  </div>
+
+  <!-- MOBILE MENU: sin dropdowns anidados — lista plana agrupada por secciones,
+       más fácil de tocar con el dedo que un acordeón dentro de otro menú. -->
+  <div class="mobile-menu d-lg-none" *ngIf="mobileMenuOpen">
+    <a class="nav-link nav-link-primary" routerLink="/pos" routerLinkActive="active">Venta (POS)</a>
+    <a class="nav-link" routerLink="/cash-closing" routerLinkActive="active">Cierre de Caja</a>
+
+    <div class="mobile-menu-section">Inventario</div>
+    <a class="nav-link" routerLink="/inventory" routerLinkActive="active">
+      Inventario
+      <span class="badge bg-danger ms-1" *ngIf="lowStockCount > 0">{{ lowStockCount }}</span>
+    </a>
+    <a class="nav-link" routerLink="/movement" routerLinkActive="active">Movimientos</a>
+    <a class="nav-link" routerLink="/top-products" routerLinkActive="active">Productos destacados</a>
+
+    <div class="mobile-menu-section">Ventas</div>
+    <a class="nav-link" routerLink="/sales-history" routerLinkActive="active">Historial de ventas</a>
+    <a class="nav-link" routerLink="/customers" routerLinkActive="active">Clientes</a>
+    <a class="nav-link" routerLink="/pedidos-personalizados" routerLinkActive="active">Pedidos personalizados</a>
+    <a class="nav-link" routerLink="/galeria-catalogo" routerLinkActive="active">Galería del catálogo</a>
+
+    <div class="mobile-menu-section">Administración</div>
+    <a class="nav-link" routerLink="/dashboard" routerLinkActive="active">Panel</a>
+    <a class="nav-link" routerLink="/users" routerLinkActive="active">Empleados</a>
+
+    <button class="btn btn-outline-light btn-sm mt-2 w-100" (click)="logout()">Finalizar sesión</button>
+  </div>
+</nav>

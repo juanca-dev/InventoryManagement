@@ -1,0 +1,67 @@
+<div id="receipt-print" class="thermal-ticket">
+  <div class="tt-center tt-bold tt-store-name">{{ ticket.storeName }}</div>
+  <div class="tt-center">{{ ticket.storeSubtitle }}</div>
+  <div class="tt-center">{{ ticket.storeAddress }}</div>
+  <div class="tt-center">{{ ticket.storePhone }}</div>
+
+  <div class="tt-divider">========================================</div>
+
+  <div>NOTA DE VENTA: {{ ticket.ticketNumber }}</div>
+  <div>FECHA: {{ ticket.date | date:'dd/MM/yyyy HH:mm' }}</div>
+  <div class="tt-row">
+    <span>CAJERO: {{ ticket.cajero }}</span>
+    <span>CAJA: {{ ticket.caja }}</span>
+  </div>
+
+  <div class="tt-divider">----------------------------------------</div>
+
+  <div class="tt-row tt-bold">
+    <span class="tt-col-cant">CANT.</span>
+    <span class="tt-col-desc">DESCRIPCIÓN</span>
+    <span class="tt-col-pu">P.U.</span>
+    <span class="tt-col-total">TOTAL</span>
+  </div>
+
+  <div class="tt-divider">----------------------------------------</div>
+
+  @for (item of ticket.items; track item.productCode) {
+    <div class="tt-row">
+      <span class="tt-col-cant">{{ item.quantity }}x</span>
+      <span class="tt-col-desc tt-truncate">{{ item.productName }}</span>
+      <span class="tt-col-pu">{{ item.unitPrice.toFixed(2) }}</span>
+      <span class="tt-col-total">S/ {{ item.subtotal.toFixed(2) }}</span>
+    </div>
+  }
+
+  <div class="tt-divider">----------------------------------------</div>
+
+  <div class="tt-row tt-bold">
+    <span>TOTAL A PAGAR:</span>
+    <span>S/ {{ ticket.total.toFixed(2) }}</span>
+  </div>
+
+  <div class="tt-mt">MÉTODO DE PAGO:</div>
+
+  @for (payment of ticket.payments; track payment.method) {
+    <div class="tt-row">
+      <span>{{ payment.method === 'Efectivo' ? 'Efectivo recibido:' : payment.method + ':' }}</span>
+      <span>S/ {{ payment.amount.toFixed(2) }}</span>
+    </div>
+  }
+
+  @if (ticket.change > 0) {
+    <div class="tt-row tt-bold">
+      <span>Vuelto entregado:</span>
+      <span>S/ {{ ticket.change.toFixed(2) }}</span>
+    </div>
+  }
+
+  <div class="tt-divider">----------------------------------------</div>
+
+  <div class="tt-center tt-small">* Conservar para cualquier cambio *</div>
+  <div class="tt-center tt-small">Documento de control interno sin valor</div>
+  <div class="tt-center tt-small">tributario.</div>
+  <div class="tt-center tt-mt">¡Gracias por su preferencia!</div>
+
+  <div class="tt-divider">========================================</div>
+</div>

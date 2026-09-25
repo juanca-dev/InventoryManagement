@@ -1,0 +1,71 @@
+<div class="container-fluid py-4">
+  <h2 class="mb-4">Reports — Best & Slowest Sellers</h2>
+
+  <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+    <label class="form-label mb-0">From:</label>
+    <input type="date" class="form-control" style="max-width: 180px;" [(ngModel)]="startDate" (ngModelChange)="onDateChange()">
+    <label class="form-label mb-0">To:</label>
+    <input type="date" class="form-control" style="max-width: 180px;" [(ngModel)]="endDate" (ngModelChange)="onDateChange()">
+    <button class="btn btn-outline-secondary btn-sm" *ngIf="startDate || endDate" (click)="clearDates()">Clear (all time)</button>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="card shadow-sm">
+        <div class="card-header">Top 10 best sellers</div>
+        <div class="card-body p-0">
+          <table class="table table-striped mb-0">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Product</th>
+                <th>Qty sold</th>
+                <th>Revenue</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of topProducts">
+                <td>{{ p.code }}</td>
+                <td>{{ p.name }}</td>
+                <td class="fw-bold">{{ p.quantitySold }}</td>
+                <td class="money">S/ {{ p.totalRevenue.toFixed(2) }}</td>
+              </tr>
+              <tr *ngIf="!topProducts.length">
+                <td colspan="4" class="text-center text-muted py-3">No sales in this range.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card shadow-sm">
+        <div class="card-header">Slowest movers (consider restocking less)</div>
+        <div class="card-body p-0">
+          <table class="table table-striped mb-0">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Product</th>
+                <th>Qty sold</th>
+                <th>Revenue</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of leastProducts">
+                <td>{{ p.code }}</td>
+                <td>{{ p.name }}</td>
+                <td class="fw-bold">{{ p.quantitySold }}</td>
+                <td class="money">S/ {{ p.totalRevenue.toFixed(2) }}</td>
+              </tr>
+              <tr *ngIf="!leastProducts.length">
+                <td colspan="4" class="text-center text-muted py-3">No sales in this range.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
