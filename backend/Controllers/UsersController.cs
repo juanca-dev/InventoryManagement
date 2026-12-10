@@ -3,6 +3,7 @@ using InventoryDB.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace InventoryDB.Controllers
 {
@@ -97,6 +98,10 @@ namespace InventoryDB.Controllers
         [HttpPost("{id}/deactivate")]
         public async Task<IActionResult> Deactivate(string id)
         {
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (currentUserId == id)
+                return BadRequest(new { message = "No puedes desactivar tu propia cuenta." });
+
             var user = await _userManager.FindByIdAsync(id);
             if (user == null) return NotFound(new { message = "Usuario no encontrado." });
 
