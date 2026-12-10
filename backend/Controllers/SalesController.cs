@@ -1,6 +1,7 @@
 using InventoryDB.Data;
 using InventoryDB.DTOs;
 using InventoryDB.Entities;
+using InventoryDB.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -228,8 +229,7 @@ namespace InventoryDB.Controllers
 
             if (date.HasValue)
             {
-                var start = date.Value.ToDateTime(TimeOnly.MinValue);
-                var end = start.AddDays(1);
+                var (start, end) = PeruTime.ToUtcRange(date.Value);
                 query = query.Where(m => m.Date >= start && m.Date < end);
             }
 
@@ -311,8 +311,8 @@ namespace InventoryDB.Controllers
         // order=desc → best sellers (default) | order=asc → slowest movers, for restocking decisions.
         [HttpGet("top-products")]
         public async Task<ActionResult<List<ProductSalesReportDto>>> GetTopProducts(
-            [FromQuery] DateTime? startDate = null,
-            [FromQuery] DateTime? endDate = null,
+            [FromQuery] DateOnly? startDate = null,
+            [FromQuery] DateOnly? endDate = null,
             [FromQuery] int top = 10,
             [FromQuery] string order = "desc")
         {
@@ -322,8 +322,16 @@ namespace InventoryDB.Controllers
                 .Where(d => d.Movement!.MovementType == MovementType.Exit && d.Movement.Observation == SaleObservation)
                 .AsQueryable();
 
-            if (startDate.HasValue) query = query.Where(d => d.Movement!.Date >= startDate.Value);
-            if (endDate.HasValue) query = query.Where(d => d.Movement!.Date <= endDate.Value);
+            if (startDate.HasValue)
+            {
+                var startUtc = PeruTime.StartOfDayUtc(startDate.Value);
+                query = query.Where(d => d.Movement!.Date >= startUtc);
+            }
+            if (endDate.HasValue)
+            {
+                var (_, endUtc) = PeruTime.ToUtcRange(endDate.Value);
+                query = query.Where(d => d.Movement!.Date < endUtc);
+            }
 
             var grouped = await query
                 .GroupBy(d => new { d.ProductId, d.Product!.Code, d.Product.Name })
@@ -349,9 +357,8 @@ namespace InventoryDB.Controllers
         [HttpGet("daily-summary")]
         public async Task<ActionResult<DailySummaryDto>> GetDailySummary([FromQuery] DateOnly? date = null)
         {
-            var targetDate = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
-            var start = targetDate.ToDateTime(TimeOnly.MinValue);
-            var end = start.AddDays(1);
+            var targetDate = date ?? PeruTime.Today;
+            var (start, end) = PeruTime.ToUtcRange(targetDate);
 
             var movements = await _context.Movements.AsNoTracking()
                 .Where(m => m.MovementType == MovementType.Exit

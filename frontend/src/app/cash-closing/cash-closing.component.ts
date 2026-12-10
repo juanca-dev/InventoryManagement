@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SaleService } from '../services/sale.service';
 import { DailySummary } from '../models/sale.model';
+import { todayLocal } from '../core/date.util';
 
 @Component({
   selector: 'app-cash-closing',
@@ -11,7 +12,7 @@ import { DailySummary } from '../models/sale.model';
   templateUrl: './cash-closing.component.html'
 })
 export class CashClosingComponent implements OnInit {
-  selectedDate = new Date().toISOString().substring(0, 10);
+  selectedDate = todayLocal();
   summary: DailySummary | null = null;
   loading = false;
 
@@ -33,6 +34,6 @@ export class CashClosingComponent implements OnInit {
   }
 
   isToday(): boolean {
-    return this.selectedDate === new Date().toISOString().substring(0, 10);
+    return this.selectedDate === todayLocal();
   }
 }

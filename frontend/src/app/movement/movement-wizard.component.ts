@@ -6,6 +6,7 @@ import { ProductService } from '../services/product.service';
 import { MovementService } from '../services/movement.service';
 import { Product } from '../models/product.model';
 import { MovementDetailCreate } from '../models/movement.model';
+import { todayLocal } from '../core/date.util';
 
 @Component({
   selector: 'app-movement-wizard',
@@ -18,7 +19,7 @@ export class MovementWizardComponent {
 
   headerForm: FormGroup = this.fb.group({
     movementType: ['Entry', Validators.required],
-    date: [new Date().toISOString().substring(0, 10), Validators.required],
+    date: [todayLocal(), Validators.required],
     observation: ['']
   });
 
@@ -112,7 +113,7 @@ export class MovementWizardComponent {
         this.successMessage = 'Movement saved successfully.';
         this.details = [];
         this.step = 1;
-        this.headerForm.reset({ movementType: 'Entry', date: new Date().toISOString().substring(0, 10), observation: '' });
+        this.headerForm.reset({ movementType: 'Entry', date: todayLocal(), observation: '' });
       },
       error: (err) => {
         this.saving = false;

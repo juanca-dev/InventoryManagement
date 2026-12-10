@@ -5,6 +5,7 @@ import { ProductService } from '../services/product.service';
 import { Product } from '../models/product.model';
 import { ProductModalComponent } from './product-modal.component';
 import { downloadBlob } from '../core/file-download.util';
+import { todayLocal } from '../core/date.util';
 
 @Component({
   selector: 'app-inventory-list',
@@ -95,7 +96,7 @@ export class InventoryListComponent implements OnInit {
 
   exportExcel(): void {
     this.productService.downloadInventoryExcel().subscribe(blob => {
-      downloadBlob(blob, `Inventario_${new Date().toISOString().substring(0, 10)}.xlsx`);
+      downloadBlob(blob, `Inventario_${todayLocal()}.xlsx`);
     });
   }
 }

@@ -1,6 +1,7 @@
 using ClosedXML.Excel;
 using InventoryDB.Data;
 using InventoryDB.Entities;
+using InventoryDB.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -68,7 +69,7 @@ namespace InventoryDB.Controllers
 
             return File(content,
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                $"Inventario_{DateTime.UtcNow:yyyyMMdd}.xlsx");
+                $"Inventario_{PeruTime.Today:yyyyMMdd}.xlsx");
         }
 
         // GET /api/reports/movements/excel?startDate=&endDate=
@@ -99,7 +100,7 @@ namespace InventoryDB.Controllers
             {
                 foreach (var d in m.Details)
                 {
-                    ws.Cell(row, 1).Value = m.Date;
+                    ws.Cell(row, 1).Value = PeruTime.ToLocal(m.Date);
                     ws.Cell(row, 2).Value = m.MovementType.ToString();
                     ws.Cell(row, 3).Value = d.Product?.Name ?? d.ProductId.ToString();
                     ws.Cell(row, 4).Value = d.Quantity;
@@ -134,12 +135,12 @@ namespace InventoryDB.Controllers
 
             if (startDate.HasValue)
             {
-                var start = startDate.Value.ToDateTime(TimeOnly.MinValue);
+                var start = PeruTime.StartOfDayUtc(startDate.Value);
                 query = query.Where(m => m.Date >= start);
             }
             if (endDate.HasValue)
             {
-                var end = endDate.Value.ToDateTime(TimeOnly.MinValue).AddDays(1);
+                var (_, end) = PeruTime.ToUtcRange(endDate.Value);
                 query = query.Where(m => m.Date < end);
             }
 
@@ -183,7 +184,7 @@ namespace InventoryDB.Controllers
                 var cajero = cajeros.TryGetValue(m.CreatedByUserId, out var name) ? name : "—";
 
                 ws.Cell(row, 1).Value = m.Id;
-                ws.Cell(row, 2).Value = m.Date;
+                ws.Cell(row, 2).Value = PeruTime.ToLocal(m.Date);
                 ws.Cell(row, 2).Style.DateFormat.Format = "dd/MM/yyyy HH:mm";
                 ws.Cell(row, 3).Value = cajero;
                 ws.Cell(row, 4).Value = itemCount;
@@ -241,7 +242,7 @@ namespace InventoryDB.Controllers
                     {
                         col.Item().Text("Mi Empresa S.A.C.").FontSize(16).Bold();
                         col.Item().Text($"Comprobante de Movimiento N° {movement.Id}").FontSize(13);
-                        col.Item().Text($"Tipo: {movement.MovementType}  |  Fecha: {movement.Date:dd/MM/yyyy}");
+                        col.Item().Text($"Tipo: {movement.MovementType}  |  Fecha: {PeruTime.ToLocal(movement.Date):dd/MM/yyyy}");
                         if (!string.IsNullOrWhiteSpace(movement.Observation))
                             col.Item().Text($"Observación: {movement.Observation}");
                     });

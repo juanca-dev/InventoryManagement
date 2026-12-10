@@ -1,6 +1,7 @@
 using InventoryDB.Data;
 using InventoryDB.DTOs;
 using InventoryDB.Entities;
+using InventoryDB.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -98,7 +99,7 @@ namespace InventoryDB.Controllers
         [HttpGet("expiring-soon")]
         public async Task<ActionResult<List<ProductDto>>> GetExpiringSoon([FromQuery] int days = 7)
         {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = PeruTime.Today;
             var cutoff = today.AddDays(days);
 
             var items = await _context.Products.AsNoTracking()
