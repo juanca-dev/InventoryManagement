@@ -25,6 +25,16 @@ namespace InventoryDB.Entities
         [Required, MaxLength(450)]
         public string CreatedByUserId { get; set; } = string.Empty;
 
+        public bool IsVoided { get; set; } = false;
+
+        public DateTime? VoidedAt { get; set; }
+
+        [MaxLength(450)]
+        public string? VoidedByUserId { get; set; }
+
+        [MaxLength(500)]
+        public string? VoidReason { get; set; }
+
         public ICollection<MovementDetail> Details { get; set; } = new List<MovementDetail>();
     }
 }
