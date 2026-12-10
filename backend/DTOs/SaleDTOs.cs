@@ -60,6 +60,16 @@ namespace InventoryDB.DTOs
         public List<PaymentDetailDto> Payments { get; set; } = new();
         public decimal TotalReceived { get; set; }
         public decimal Change { get; set; }
+        public bool IsVoided { get; set; }
+        public DateTime? VoidedAt { get; set; }
+        public string? VoidReason { get; set; }
+    }
+
+    public class SaleVoidDto
+    {
+        [Required(ErrorMessage = "El motivo de anulación es obligatorio.")]
+        [MaxLength(500)]
+        public string Reason { get; set; } = string.Empty;
     }
 
     public class SaleHistoryItemDto
