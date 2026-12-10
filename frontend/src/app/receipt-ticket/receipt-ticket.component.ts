@@ -33,7 +33,10 @@ export class ReceiptTicketComponent implements OnChanges {
       total: this.receipt.total,
       payments: this.receipt.payments,
       totalReceived: this.receipt.totalReceived,
-      change: this.receipt.change
+      change: this.receipt.change,
+      isVoided: this.receipt.isVoided,
+      voidedAt: this.receipt.voidedAt,
+      voidReason: this.receipt.voidReason
     };
   }
 }

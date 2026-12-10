@@ -25,6 +25,13 @@ export class SaleService {
     return this.http.get<SaleReceipt>(`${this.apiUrl}/${id}`);
   }
 
+  voidSale(id: number, reason: string): Observable<{ message: string; movementId: number; voidedAt: string; voidReason: string }> {
+    return this.http.post<{ message: string; movementId: number; voidedAt: string; voidReason: string }>(
+      `${this.apiUrl}/${id}/void`,
+      { reason }
+    );
+  }
+
   getDailySummary(date?: string): Observable<DailySummary> {
     let params = new HttpParams();
     if (date) params = params.set('date', date);

@@ -2,6 +2,7 @@ import { Component, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SaleService } from '../services/sale.service';
+import { AuthService } from '../services/auth.service';
 import { SaleHistoryItem, SaleReceipt } from '../models/sale.model';
 import { ReceiptTicketComponent } from '../receipt-ticket/receipt-ticket.component';
 import { ReportViewerModalComponent } from '../report-viewer-modal/report-viewer-modal.component';
@@ -28,7 +29,20 @@ export class SalesHistoryComponent implements OnInit {
   selectedReceipt: SaleReceipt | null = null;
   exporting = false;
 
-  constructor(private saleService: SaleService) {}
+  // Void sale modal state
+  voidingSaleId: number | null = null;
+  voidReason = '';
+  voidSubmitting = false;
+  voidError = '';
+  voidFromReceipt = false;
+  statusMessage = '';
+  lastVoidedId: number | null = null;
+
+  constructor(private saleService: SaleService, private authService: AuthService) {}
+
+  get isAdmin(): boolean {
+    return this.authService.hasRole('Admin');
+  }
 
   ngOnInit(): void {
     this.load();
@@ -72,6 +86,52 @@ export class SalesHistoryComponent implements OnInit {
 
   closeReceipt(): void {
     this.selectedReceipt = null;
+  }
+
+  openVoidModal(movementId: number, fromReceipt = false): void {
+    this.voidingSaleId = movementId;
+    this.voidReason = '';
+    this.voidError = '';
+    this.voidFromReceipt = fromReceipt;
+  }
+
+  closeVoidModal(): void {
+    if (this.voidSubmitting) return;
+    this.voidingSaleId = null;
+    this.voidReason = '';
+    this.voidError = '';
+  }
+
+  confirmVoid(): void {
+    if (this.voidingSaleId == null) return;
+    const reason = this.voidReason.trim();
+    if (!reason) {
+      this.voidError = 'El motivo de anulación es obligatorio.';
+      return;
+    }
+
+    const saleId = this.voidingSaleId;
+    const wasFromReceipt = this.voidFromReceipt;
+    this.voidSubmitting = true;
+    this.voidError = '';
+
+    this.saleService.voidSale(saleId, reason).subscribe({
+      next: () => {
+        this.voidSubmitting = false;
+        this.voidingSaleId = null;
+        this.voidReason = '';
+        this.statusMessage = `Venta #${saleId} anulada correctamente.`;
+        this.lastVoidedId = saleId;
+        this.load();
+        if (wasFromReceipt) {
+          this.viewReceipt(saleId);
+        }
+      },
+      error: (err) => {
+        this.voidSubmitting = false;
+        this.voidError = err?.error?.message || 'No se pudo anular la venta.';
+      }
+    });
   }
 
   printReceipt(): void {

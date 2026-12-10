@@ -6,6 +6,16 @@
     </button>
   </div>
 
+  <div class="alert alert-success d-flex justify-content-between align-items-center" *ngIf="statusMessage">
+    <span>{{ statusMessage }}</span>
+    <div class="d-flex gap-2">
+      <button class="btn btn-sm btn-outline-success" *ngIf="lastVoidedId" (click)="viewReceipt(lastVoidedId)">
+        Ver ticket anulado #{{ lastVoidedId }}
+      </button>
+      <button type="button" class="btn-close" aria-label="Cerrar" (click)="statusMessage = ''; lastVoidedId = null"></button>
+    </div>
+  </div>
+
   <div class="mb-3 d-flex align-items-center gap-3">
     <label class="form-label mb-0">Filter by date:</label>
     <input type="date" class="form-control" style="max-width: 200px;"
@@ -35,6 +45,7 @@
         <td>
           <button class="btn btn-sm btn-outline-primary" (click)="viewReceipt(s.movementId)">View / Reprint</button>
           <button class="btn btn-sm btn-outline-secondary ms-1" (click)="viewPdf(s.movementId)">Ver PDF</button>
+          <button class="btn btn-sm btn-outline-danger ms-1" *ngIf="isAdmin" (click)="openVoidModal(s.movementId)">Anular</button>
         </td>
       </tr>
       <tr *ngIf="!sales.length">
@@ -65,7 +76,41 @@
 
   <div class="d-flex gap-2 mt-3 no-print">
     <button class="btn btn-outline-secondary flex-fill" (click)="printReceipt()">Print</button>
+    <button class="btn btn-outline-danger flex-fill" *ngIf="isAdmin && !selectedReceipt.isVoided"
+            (click)="openVoidModal(selectedReceipt.movementId, true)">Anular</button>
     <button class="btn btn-primary flex-fill" (click)="closeReceipt()">Back to list</button>
+  </div>
+</div>
+
+<!-- Modal de confirmación de anulación -->
+<div class="modal d-block no-print" tabindex="-1" style="background: rgba(0, 0, 0, 0.5);" *ngIf="voidingSaleId !== null">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Anular venta #{{ voidingSaleId }}</h5>
+        <button type="button" class="btn-close" [disabled]="voidSubmitting" (click)="closeVoidModal()"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted mb-2">
+          Esta acción devolverá el stock de los productos vendidos y revertirá cualquier cargo al fiado asociado.
+        </p>
+        <div class="mb-2">
+          <label class="form-label">Motivo de anulación <span class="text-danger">*</span></label>
+          <textarea class="form-control" rows="3" maxlength="500"
+                    [(ngModel)]="voidReason"
+                    placeholder="Ej.: Error de cobro, devolución del cliente..."></textarea>
+        </div>
+        <div class="alert alert-danger py-2 mb-0" *ngIf="voidError">{{ voidError }}</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" [disabled]="voidSubmitting" (click)="closeVoidModal()">
+          Cancelar
+        </button>
+        <button type="button" class="btn btn-danger" [disabled]="voidSubmitting || !voidReason.trim()" (click)="confirmVoid()">
+          {{ voidSubmitting ? 'Anulando...' : 'Confirmar anulación' }}
+        </button>
+      </div>
+    </div>
   </div>
 </div>
 

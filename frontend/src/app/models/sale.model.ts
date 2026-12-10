@@ -40,6 +40,9 @@ export interface SaleReceipt {
   payments: PaymentDetail[];
   totalReceived: number;
   change: number;
+  isVoided?: boolean;
+  voidedAt?: string | null;
+  voidReason?: string | null;
 }
 
 // Client-side cart line before checkout (keeps product info for display).
@@ -95,4 +98,7 @@ export interface TicketData {
   payments: PaymentDetail[];
   totalReceived: number;
   change: number;
+  isVoided?: boolean;
+  voidedAt?: string | null;
+  voidReason?: string | null;
 }

@@ -6,6 +6,18 @@
 
   <div class="tt-divider">========================================</div>
 
+  @if (ticket.isVoided) {
+    <div class="tt-center tt-bold" style="border: 2px dashed #000; padding: 4px; margin: 6px 0;">
+      <div>*** VENTA ANULADA ***</div>
+      @if (ticket.voidedAt) {
+        <div class="tt-small">Anulada: {{ ticket.voidedAt | date:'dd/MM/yyyy HH:mm' }}</div>
+      }
+      @if (ticket.voidReason) {
+        <div class="tt-small">Motivo: {{ ticket.voidReason }}</div>
+      }
+    </div>
+  }
+
   <div>NOTA DE VENTA: {{ ticket.ticketNumber }}</div>
   <div>FECHA: {{ ticket.date | date:'dd/MM/yyyy HH:mm' }}</div>
   <div class="tt-row">
