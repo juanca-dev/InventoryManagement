@@ -210,6 +210,11 @@ namespace InventoryDB.Controllers
 
                 return Ok(ToDto(product));
             }
+            catch (DbUpdateConcurrencyException)
+            {
+                await transaction.RollbackAsync();
+                return Conflict(new { message = "Otro usuario modificó este producto al mismo tiempo. Recarga e intenta nuevamente." });
+            }
             catch (Exception)
             {
                 await transaction.RollbackAsync();

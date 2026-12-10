@@ -121,6 +121,11 @@ namespace InventoryDB.Controllers
 
                 return Ok(new { message = "Movimiento registrado correctamente.", movementId = movement.Id });
             }
+            catch (DbUpdateConcurrencyException)
+            {
+                await transaction.RollbackAsync();
+                return Conflict(new { message = "Otro usuario modificó el stock de uno de los productos al mismo tiempo. Intenta nuevamente." });
+            }
             catch (Exception)
             {
                 await transaction.RollbackAsync();

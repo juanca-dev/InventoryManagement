@@ -206,6 +206,11 @@ namespace InventoryDB.Controllers
                     Change = change
                 });
             }
+            catch (DbUpdateConcurrencyException)
+            {
+                await transaction.RollbackAsync();
+                return Conflict(new { message = "Otro usuario modificó el stock de uno de los productos al mismo tiempo. Intenta nuevamente." });
+            }
             catch (Exception)
             {
                 await transaction.RollbackAsync();
@@ -403,6 +408,11 @@ namespace InventoryDB.Controllers
                     voidedAt = movement.VoidedAt,
                     voidReason = movement.VoidReason
                 });
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                await transaction.RollbackAsync();
+                return Conflict(new { message = "Otro usuario modificó el stock o la venta al mismo tiempo. Intenta nuevamente." });
             }
             catch (Exception)
             {
