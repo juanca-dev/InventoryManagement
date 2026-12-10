@@ -5,6 +5,7 @@ using InventoryDB.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace InventoryDB.Controllers
 {
@@ -170,17 +171,50 @@ namespace InventoryDB.Controllers
             var product = await _context.Products.FirstOrDefaultAsync(p => p.Id == id);
             if (product == null) return NotFound(new { message = "Producto no encontrado." });
 
-            product.Name = dto.Name;
-            product.MinimumStock = dto.MinimumStock;
-            product.CurrentStock = dto.CurrentStock;
-            product.Price = dto.Price;
-            product.Category = string.IsNullOrWhiteSpace(dto.Category) ? "Otros" : dto.Category;
-            product.ExpirationDate = dto.ExpirationDate;
-            product.RecalculateStatus();
+            var stockDiff = dto.CurrentStock - product.CurrentStock;
 
-            await _context.SaveChangesAsync();
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                product.Name = dto.Name;
+                product.MinimumStock = dto.MinimumStock;
+                product.CurrentStock = dto.CurrentStock;
+                product.Price = dto.Price;
+                product.Category = string.IsNullOrWhiteSpace(dto.Category) ? "Otros" : dto.Category;
+                product.ExpirationDate = dto.ExpirationDate;
+                product.RecalculateStatus();
 
-            return Ok(ToDto(product));
+                if (stockDiff != 0)
+                {
+                    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
+                    var movement = new Movement
+                    {
+                        MovementType = stockDiff > 0 ? MovementType.Entry : MovementType.Exit,
+                        Date = DateTime.UtcNow,
+                        Observation = "Ajuste manual",
+                        CreatedByUserId = userId,
+                        Details = new List<MovementDetail>
+                        {
+                            new()
+                            {
+                                ProductId = product.Id,
+                                Quantity = Math.Abs(stockDiff)
+                            }
+                        }
+                    };
+                    _context.Movements.Add(movement);
+                }
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return Ok(ToDto(product));
+            }
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
         }
 
         // DELETE /api/products/{id}
