@@ -134,7 +134,9 @@ namespace InventoryDB.Controllers
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null)
         {
-            var query = _context.Movements.AsNoTracking().AsQueryable();
+            var query = _context.Movements.AsNoTracking()
+                .Where(m => !m.IsVoided)
+                .AsQueryable();
 
             if (startDate.HasValue) query = query.Where(m => m.Date >= startDate.Value);
             if (endDate.HasValue) query = query.Where(m => m.Date <= endDate.Value);

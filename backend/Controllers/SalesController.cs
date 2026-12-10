@@ -226,7 +226,9 @@ namespace InventoryDB.Controllers
             if (pageSize is < 1 or > 100) pageSize = 20;
 
             var query = _context.Movements.AsNoTracking()
-                .Where(m => m.MovementType == MovementType.Exit && m.Observation == SaleObservation)
+                .Where(m => m.MovementType == MovementType.Exit
+                            && m.Observation == SaleObservation
+                            && !m.IsVoided)
                 .Include(m => m.Details)
                 .AsQueryable();
 
@@ -305,8 +307,108 @@ namespace InventoryDB.Controllers
                 Total = total,
                 Payments = paymentDtos,
                 TotalReceived = payments.Any() ? totalReceived : total,
-                Change = payments.Any() ? totalReceived - total : 0
+                Change = payments.Any() ? totalReceived - total : 0,
+                IsVoided = movement.IsVoided,
+                VoidedAt = movement.VoidedAt,
+                VoidReason = movement.VoidReason
             });
+        }
+
+        // POST /api/sales/{id}/void
+        // Voids a POS sale atomically: restores product stock, reverses fiado charges,
+        // keeps SalePayment rows intact for audit, and marks the Movement as voided.
+        [HttpPost("{id}/void")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> VoidSale(int id, [FromBody] SaleVoidDto dto)
+        {
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+
+            var reason = dto.Reason?.Trim();
+            if (string.IsNullOrWhiteSpace(reason))
+                return BadRequest(new { message = "El motivo de anulación es obligatorio." });
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
+
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var movement = await _context.Movements
+                    .Include(m => m.Details)
+                        .ThenInclude(d => d.Product)
+                    .FirstOrDefaultAsync(m => m.Id == id
+                        && m.MovementType == MovementType.Exit
+                        && m.Observation == SaleObservation);
+
+                if (movement == null)
+                {
+                    await transaction.RollbackAsync();
+                    return NotFound(new { message = "Venta no encontrada." });
+                }
+
+                if (movement.IsVoided)
+                {
+                    await transaction.RollbackAsync();
+                    return BadRequest(new { message = "Esta venta ya fue anulada." });
+                }
+
+                movement.IsVoided = true;
+                movement.VoidedAt = DateTime.UtcNow;
+                movement.VoidedByUserId = userId;
+                movement.VoidReason = reason;
+
+                foreach (var detail in movement.Details)
+                {
+                    if (detail.Product != null)
+                    {
+                        detail.Product.CurrentStock += detail.Quantity;
+                        detail.Product.RecalculateStatus();
+                    }
+                }
+
+                // Revert any fiado charges created by this sale; keep SalePayment rows for audit.
+                var fiadoCharges = await _context.CustomerTransactions
+                    .Include(ct => ct.Customer)
+                    .Where(ct => ct.MovementId == movement.Id && ct.Type == CustomerTransactionType.Charge)
+                    .ToListAsync();
+
+                foreach (var charge in fiadoCharges)
+                {
+                    if (charge.Customer != null)
+                    {
+                        charge.Customer.Balance -= charge.Amount;
+                    }
+
+                    var reversalNote = $"Anulación Venta #{movement.Id}: {reason}";
+                    if (reversalNote.Length > 300)
+                        reversalNote = reversalNote[..300];
+
+                    _context.CustomerTransactions.Add(new CustomerTransaction
+                    {
+                        CustomerId = charge.CustomerId,
+                        Type = CustomerTransactionType.Payment,
+                        Amount = charge.Amount,
+                        Date = DateTime.UtcNow,
+                        MovementId = movement.Id,
+                        Note = reversalNote
+                    });
+                }
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return Ok(new
+                {
+                    message = "Venta anulada correctamente.",
+                    movementId = movement.Id,
+                    voidedAt = movement.VoidedAt,
+                    voidReason = movement.VoidReason
+                });
+            }
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
         }
 
         // GET /api/sales/top-products?startDate=&endDate=&top=10&order=desc
@@ -322,7 +424,9 @@ namespace InventoryDB.Controllers
             if (top is < 1 or > 100) top = 10;
 
             var query = _context.MovementDetails.AsNoTracking()
-                .Where(d => d.Movement!.MovementType == MovementType.Exit && d.Movement.Observation == SaleObservation)
+                .Where(d => d.Movement!.MovementType == MovementType.Exit
+                            && d.Movement.Observation == SaleObservation
+                            && !d.Movement.IsVoided)
                 .AsQueryable();
 
             if (startDate.HasValue)
@@ -366,6 +470,7 @@ namespace InventoryDB.Controllers
             var movements = await _context.Movements.AsNoTracking()
                 .Where(m => m.MovementType == MovementType.Exit
                             && m.Observation == SaleObservation
+                            && !m.IsVoided
                             && m.Date >= start && m.Date < end)
                 .Include(m => m.Details)
                 .ToListAsync();

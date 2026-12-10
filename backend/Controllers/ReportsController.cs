@@ -129,7 +129,9 @@ namespace InventoryDB.Controllers
             const string SaleObservation = "Venta mostrador (POS)";
 
             var query = _context.Movements.AsNoTracking()
-                .Where(m => m.MovementType == MovementType.Exit && m.Observation == SaleObservation)
+                .Where(m => m.MovementType == MovementType.Exit
+                            && m.Observation == SaleObservation
+                            && !m.IsVoided)
                 .Include(m => m.Details)
                 .AsQueryable();
 
