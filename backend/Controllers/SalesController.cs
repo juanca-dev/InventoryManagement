@@ -450,8 +450,19 @@ namespace InventoryDB.Controllers
                 query = query.Where(d => d.Movement!.Date < endUtc);
             }
 
-            var grouped = await query
-                .GroupBy(d => new { d.ProductId, d.Product!.Code, d.Product.Name })
+            var rows = await query
+                .Select(d => new
+                {
+                    d.ProductId,
+                    Code = d.Product!.Code,
+                    Name = d.Product.Name,
+                    d.Quantity,
+                    d.UnitPrice
+                })
+                .ToListAsync();
+
+            var grouped = rows
+                .GroupBy(d => new { d.ProductId, d.Code, d.Name })
                 .Select(g => new ProductSalesReportDto
                 {
                     ProductId = g.Key.ProductId,
@@ -460,7 +471,7 @@ namespace InventoryDB.Controllers
                     QuantitySold = g.Sum(d => d.Quantity),
                     TotalRevenue = g.Sum(d => (d.UnitPrice ?? 0) * d.Quantity)
                 })
-                .ToListAsync();
+                .ToList();
 
             var ordered = order.Equals("asc", StringComparison.OrdinalIgnoreCase)
                 ? grouped.OrderBy(p => p.QuantitySold)
