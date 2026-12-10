@@ -15,6 +15,7 @@ export class AuthService {
   private readonly apiUrl = `${environment.apiUrl}/auth`;
   private readonly tokenKey = 'inv_token';
   private readonly rolesKey = 'inv_roles';
+  private readonly expiresAtKey = 'inv_expires_at';
 
   constructor(private http: HttpClient) {}
 
@@ -23,6 +24,7 @@ export class AuthService {
       tap(res => {
         localStorage.setItem(this.tokenKey, res.token);
         localStorage.setItem(this.rolesKey, JSON.stringify(res.roles));
+        localStorage.setItem(this.expiresAtKey, res.expiresAt);
       })
     );
   }
@@ -30,10 +32,17 @@ export class AuthService {
   logout(): void {
     localStorage.removeItem(this.tokenKey);
     localStorage.removeItem(this.rolesKey);
+    localStorage.removeItem(this.expiresAtKey);
   }
 
   getToken(): string | null {
-    return localStorage.getItem(this.tokenKey);
+    const token = localStorage.getItem(this.tokenKey);
+    if (!token) return null;
+    if (this.isTokenExpired(token)) {
+      this.logout();
+      return null;
+    }
+    return token;
   }
 
   getRoles(): string[] {
@@ -47,5 +56,26 @@ export class AuthService {
 
   isAuthenticated(): boolean {
     return !!this.getToken();
+  }
+
+  private isTokenExpired(token: string): boolean {
+    const expiresAt = localStorage.getItem(this.expiresAtKey);
+    if (expiresAt) {
+      const expMs = Date.parse(expiresAt);
+      if (!Number.isNaN(expMs)) {
+        return Date.now() >= expMs;
+      }
+    }
+
+    // Fallback para sesiones previas sin inv_expires_at: leer el claim exp del JWT.
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      if (typeof payload.exp === 'number') {
+        return Date.now() >= payload.exp * 1000;
+      }
+    } catch {
+      return true;
+    }
+    return false;
   }
 }
