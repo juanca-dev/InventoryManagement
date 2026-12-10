@@ -42,14 +42,15 @@ namespace InventoryDB.Controllers
             {
                 var productIds = dto.Details.Select(d => d.ProductId).Distinct().ToList();
                 var products = await _context.Products
-                    .Where(p => productIds.Contains(p.Id))
+                    .Where(p => productIds.Contains(p.Id) && p.IsActive)
                     .ToDictionaryAsync(p => p.Id);
 
-                // Validate all products exist
+                // Validate all products exist and are active
                 var missing = productIds.Where(id => !products.ContainsKey(id)).ToList();
                 if (missing.Any())
                 {
-                    return BadRequest(new { message = "Algunos productos no existen.", productIds = missing });
+                    await transaction.RollbackAsync();
+                    return BadRequest(new { message = "Algunos productos no existen o están inactivos.", productIds = missing });
                 }
 
                 // Validate stock for Exit movements BEFORE applying any change
