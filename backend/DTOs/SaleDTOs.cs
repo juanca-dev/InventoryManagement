@@ -4,8 +4,14 @@ namespace InventoryDB.DTOs
 {
     public class SaleItemCreateDto
     {
-        [Required]
-        public int ProductId { get; set; }
+        // Opcional: si es null, representa una línea personalizada (ej. detalle personalizado).
+        public int? ProductId { get; set; }
+
+        [MaxLength(200)]
+        public string? CustomDescription { get; set; }
+
+        [Range(0.01, double.MaxValue, ErrorMessage = "El precio debe ser mayor a 0")]
+        public decimal? CustomUnitPrice { get; set; }
 
         [Range(1, int.MaxValue, ErrorMessage = "La cantidad debe ser mayor a 0")]
         public int Quantity { get; set; }
@@ -80,11 +86,25 @@ namespace InventoryDB.DTOs
         public decimal Total { get; set; }
     }
 
+    public class PaymentMethodSummaryDto
+    {
+        public string Method { get; set; } = string.Empty;
+        public decimal Amount { get; set; }
+    }
+
     public class DailySummaryDto
     {
         public DateOnly Date { get; set; }
         public int TicketCount { get; set; }
         public decimal TotalSales { get; set; }
+        public int VoidedTicketCount { get; set; }
+        public decimal VoidedTotal { get; set; }
+        public decimal ExpectedCash { get; set; }
+        public decimal TotalChange { get; set; }
+        public decimal EstimatedCost { get; set; }
+        public decimal EstimatedProfit { get; set; }
+        public bool HasCostData { get; set; }
+        public List<PaymentMethodSummaryDto> PaymentBreakdown { get; set; } = new();
     }
 
     public class ProductSalesReportDto

@@ -482,26 +482,107 @@ namespace InventoryDB.Controllers
         }
 
         // GET /api/sales/daily-summary?date=2026-08-09
-        // Cash register closing: total sold and number of tickets for a given day (defaults to today).
+        // Cash register closing: totals, payment method breakdown (net cash after change),
+        // voided summary, and estimated margin for a given Peru local day (defaults to today).
         [HttpGet("daily-summary")]
         public async Task<ActionResult<DailySummaryDto>> GetDailySummary([FromQuery] DateOnly? date = null)
         {
             var targetDate = date ?? PeruTime.Today;
             var (start, end) = PeruTime.ToUtcRange(targetDate);
 
-            var movements = await _context.Movements.AsNoTracking()
+            var allMovements = await _context.Movements.AsNoTracking()
                 .Where(m => m.MovementType == MovementType.Exit
                             && m.Observation == SaleObservation
-                            && !m.IsVoided
                             && m.Date >= start && m.Date < end)
                 .Include(m => m.Details)
                 .ToListAsync();
 
+            var activeMovements = allMovements.Where(m => !m.IsVoided).ToList();
+            var voidedMovements = allMovements.Where(m => m.IsVoided).ToList();
+
+            var activeIds = activeMovements.Select(m => m.Id).ToList();
+            var payments = activeIds.Any()
+                ? await _context.SalePayments.AsNoTracking()
+                    .Where(sp => activeIds.Contains(sp.MovementId))
+                    .ToListAsync()
+                : new List<SalePayment>();
+
+            var paymentsByMovement = payments
+                .GroupBy(p => p.MovementId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            var methodTotals = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+            decimal totalSales = 0;
+            decimal totalChange = 0;
+            decimal estimatedCost = 0;
+            bool hasCostData = false;
+
+            foreach (var m in activeMovements)
+            {
+                var saleTotal = m.Details.Sum(d => (d.UnitPrice ?? 0) * d.Quantity);
+                totalSales += saleTotal;
+
+                foreach (var d in m.Details)
+                {
+                    if (d.UnitCost.HasValue)
+                    {
+                        hasCostData = true;
+                        estimatedCost += d.UnitCost.Value * d.Quantity;
+                    }
+                }
+
+                if (paymentsByMovement.TryGetValue(m.Id, out var movPayments) && movPayments.Any())
+                {
+                    var received = movPayments.Sum(p => p.Amount);
+                    var change = Math.Max(0, received - saleTotal);
+                    totalChange += change;
+
+                    foreach (var p in movPayments)
+                    {
+                        methodTotals[p.Method] = methodTotals.GetValueOrDefault(p.Method) + p.Amount;
+                    }
+
+                    // El vuelto siempre sale del efectivo recibido; restamos para obtener el efectivo neto en caja.
+                    if (change > 0)
+                    {
+                        methodTotals[CashMethod] = methodTotals.GetValueOrDefault(CashMethod) - change;
+                    }
+                }
+                else
+                {
+                    // Ventas antiguas previas a SalePayments: se asume efectivo exacto.
+                    methodTotals[CashMethod] = methodTotals.GetValueOrDefault(CashMethod) + saleTotal;
+                }
+            }
+
+            var methodOrder = new[] { "Efectivo", "Yape", "Plin", "Tarjeta", "Fiado" };
+            var breakdown = methodTotals
+                .Where(kv => kv.Value != 0)
+                .OrderBy(kv =>
+                {
+                    var idx = Array.IndexOf(methodOrder, kv.Key);
+                    return idx >= 0 ? idx : int.MaxValue;
+                })
+                .ThenBy(kv => kv.Key)
+                .Select(kv => new PaymentMethodSummaryDto { Method = kv.Key, Amount = kv.Value })
+                .ToList();
+
+            var expectedCash = methodTotals.GetValueOrDefault(CashMethod, 0m);
+            var voidedTotal = voidedMovements.Sum(m => m.Details.Sum(d => (d.UnitPrice ?? 0) * d.Quantity));
+
             return Ok(new DailySummaryDto
             {
                 Date = targetDate,
-                TicketCount = movements.Count,
-                TotalSales = movements.Sum(m => m.Details.Sum(d => (d.UnitPrice ?? 0) * d.Quantity))
+                TicketCount = activeMovements.Count,
+                TotalSales = totalSales,
+                VoidedTicketCount = voidedMovements.Count,
+                VoidedTotal = voidedTotal,
+                ExpectedCash = expectedCash,
+                TotalChange = totalChange,
+                EstimatedCost = hasCostData ? estimatedCost : 0m,
+                EstimatedProfit = hasCostData ? totalSales - estimatedCost : 0m,
+                HasCostData = hasCostData,
+                PaymentBreakdown = breakdown
             });
         }
     }

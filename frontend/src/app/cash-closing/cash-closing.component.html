@@ -1,29 +1,97 @@
-<div class="container py-4" style="max-width: 500px;">
-  <h2 class="mb-4">Cash Register Closing</h2>
+<div class="container py-4" style="max-width: 640px;">
+  <h2 class="mb-4">Cierre de Caja</h2>
 
   <div class="mb-4">
-    <label class="form-label">Date</label>
-    <input type="date" class="form-control" [(ngModel)]="selectedDate" (ngModelChange)="load()">
-    <small class="text-muted" *ngIf="isToday()">Showing today's sales so far.</small>
+    <label class="form-label">Fecha</label>
+    <input type="date" class="form-control" style="max-width: 240px;" [(ngModel)]="selectedDate" (ngModelChange)="load()">
+    <small class="text-muted" *ngIf="isToday()">Mostrando las ventas de hoy hasta este momento.</small>
   </div>
 
-  <div class="card shadow-sm" *ngIf="summary && !loading">
-    <div class="card-body">
-      <h5 class="card-title text-muted mb-4">{{ selectedDate | date:'dd/MM/yyyy' }}</h5>
+  <div *ngIf="summary && !loading">
+    <!-- Resumen principal -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="card-title text-muted mb-0">{{ selectedDate | date:'dd/MM/yyyy' }}</h5>
+          <span class="badge bg-primary">{{ summary.ticketCount }} ticket(s)</span>
+        </div>
 
-      <div class="d-flex justify-content-between mb-3">
-        <span>Tickets sold</span>
-        <span class="fw-bold">{{ summary.ticketCount }}</span>
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="fs-5">Total vendido</span>
+          <span class="fs-3 fw-bold text-success money">S/ {{ summary.totalSales.toFixed(2) }}</span>
+        </div>
+
+        <div class="d-flex justify-content-between text-muted small mt-2" *ngIf="summary.hasCostData">
+          <span>Ganancia bruta estimada (ventas − costo)</span>
+          <span class="fw-bold text-dark money">S/ {{ summary.estimatedProfit.toFixed(2) }}</span>
+        </div>
       </div>
+    </div>
 
-      <hr>
-
-      <div class="d-flex justify-content-between">
-        <span class="fs-5">Total collected</span>
-        <span class="fs-4 fw-bold text-success money">S/ {{ summary.totalSales.toFixed(2) }}</span>
+    <!-- Desglose por método de pago -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-header fw-semibold">Desglose por método de pago</div>
+      <div class="card-body">
+        <div *ngIf="summary.paymentBreakdown.length; else noPayments">
+          <div class="d-flex justify-content-between py-2 border-bottom" *ngFor="let item of summary.paymentBreakdown">
+            <span>
+              {{ item.method }}
+              <small class="text-muted" *ngIf="item.method === 'Efectivo' && summary.totalChange > 0">
+                (neto, tras S/ {{ summary.totalChange.toFixed(2) }} de vueltos)
+              </small>
+            </span>
+            <span class="fw-bold money">S/ {{ item.amount.toFixed(2) }}</span>
+          </div>
+        </div>
+        <ng-template #noPayments>
+          <p class="text-muted mb-0 text-center py-2">No hay cobros registrados en esta fecha.</p>
+        </ng-template>
       </div>
+    </div>
+
+    <!-- Arqueo físico de efectivo -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-header fw-semibold">Arqueo de efectivo en caja</div>
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-3">
+          <span>Efectivo esperado en caja</span>
+          <span class="fw-bold money fs-5">S/ {{ summary.expectedCash.toFixed(2) }}</span>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Efectivo contado físicamente (S/)</label>
+          <div class="input-group">
+            <span class="input-group-text">S/</span>
+            <input type="number" min="0" step="0.10" class="form-control money"
+                   placeholder="Ingresa cuánto contaste en billetes y monedas"
+                   [(ngModel)]="countedCash">
+          </div>
+        </div>
+
+        <div *ngIf="cashDifference !== null" class="alert mb-0 py-2"
+             [ngClass]="{
+               'alert-success': cashDifference === 0,
+               'alert-info': cashDifference > 0,
+               'alert-danger': cashDifference < 0
+             }">
+          <span *ngIf="cashDifference === 0" class="fw-semibold">✓ Caja cuadrada exactamente.</span>
+          <span *ngIf="cashDifference > 0" class="fw-semibold">
+            Sobrante en caja: +S/ {{ cashDifference.toFixed(2) }}
+          </span>
+          <span *ngIf="cashDifference < 0" class="fw-semibold">
+            Faltante en caja: −S/ {{ (-cashDifference).toFixed(2) }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ventas anuladas del día -->
+    <div class="alert alert-secondary d-flex justify-content-between align-items-center mb-0"
+         *ngIf="summary.voidedTicketCount > 0">
+      <span>Ventas anuladas este día (excluidas del total): <strong>{{ summary.voidedTicketCount }}</strong></span>
+      <span class="money fw-semibold">S/ {{ summary.voidedTotal.toFixed(2) }}</span>
     </div>
   </div>
 
-  <div class="text-center text-muted py-4" *ngIf="loading">Loading...</div>
+  <div class="text-center text-muted py-4" *ngIf="loading">Cargando...</div>
 </div>

@@ -64,10 +64,23 @@ export interface SaleHistoryItem {
   total: number;
 }
 
+export interface PaymentMethodSummary {
+  method: string;
+  amount: number;
+}
+
 export interface DailySummary {
   date: string;
   ticketCount: number;
   totalSales: number;
+  voidedTicketCount: number;
+  voidedTotal: number;
+  expectedCash: number;
+  totalChange: number;
+  estimatedCost: number;
+  estimatedProfit: number;
+  hasCostData: boolean;
+  paymentBreakdown: PaymentMethodSummary[];
 }
 
 export interface ProductSalesReport {

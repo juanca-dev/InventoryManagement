@@ -16,6 +16,9 @@ export class CashClosingComponent implements OnInit {
   summary: DailySummary | null = null;
   loading = false;
 
+  // Arqueo físico de efectivo en caja
+  countedCash: number | null = null;
+
   constructor(private saleService: SaleService) {}
 
   ngOnInit(): void {
@@ -24,6 +27,7 @@ export class CashClosingComponent implements OnInit {
 
   load(): void {
     this.loading = true;
+    this.countedCash = null;
     this.saleService.getDailySummary(this.selectedDate).subscribe({
       next: (res) => {
         this.summary = res;
@@ -35,5 +39,10 @@ export class CashClosingComponent implements OnInit {
 
   isToday(): boolean {
     return this.selectedDate === todayLocal();
+  }
+
+  get cashDifference(): number | null {
+    if (this.countedCash === null || this.countedCash === undefined || !this.summary) return null;
+    return Number((this.countedCash - this.summary.expectedCash).toFixed(2));
   }
 }
