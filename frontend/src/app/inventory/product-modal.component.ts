@@ -28,6 +28,7 @@ export class ProductModalComponent {
     minimumStock: [0, [Validators.required, Validators.min(0)]],
     currentStock: [0, [Validators.required, Validators.min(0)]],
     price: [0, [Validators.required, Validators.min(0)]],
+    costPrice: [null as number | null, Validators.min(0)],
     category: ['Otros', Validators.required],
     expirationDate: [null as string | null]
   });
@@ -43,7 +44,7 @@ export class ProductModalComponent {
 
   open(): void {
     this.editingProduct = null;
-    this.form.reset({ code: '', name: '', minimumStock: 0, currentStock: 0, price: 0, category: 'Otros', expirationDate: null });
+    this.form.reset({ code: '', name: '', minimumStock: 0, currentStock: 0, price: 0, costPrice: null, category: 'Otros', expirationDate: null });
     this.form.get('code')!.enable();
     this.errorMessage = '';
     this.visible = true;
@@ -57,6 +58,7 @@ export class ProductModalComponent {
       minimumStock: product.minimumStock,
       currentStock: product.currentStock,
       price: product.price,
+      costPrice: product.costPrice ?? null,
       category: product.category || 'Otros',
       expirationDate: product.expirationDate
     });
@@ -64,6 +66,17 @@ export class ProductModalComponent {
     this.form.get('code')!.disable();
     this.errorMessage = '';
     this.visible = true;
+  }
+
+  get estimatedMargin(): { amount: number; percent: number } | null {
+    const price = Number(this.form.get('price')?.value);
+    const costRaw = this.form.get('costPrice')?.value;
+    if (costRaw === null || costRaw === '' || costRaw === undefined) return null;
+    const cost = Number(costRaw);
+    if (Number.isNaN(price) || Number.isNaN(cost) || price <= 0) return null;
+    const amount = price - cost;
+    const percent = (amount / price) * 100;
+    return { amount, percent };
   }
 
   close(): void {
@@ -82,7 +95,11 @@ export class ProductModalComponent {
 
     // Empty string date input → null (no expiration set), not an invalid date.
     const raw = this.form.getRawValue();
-    const payload = { ...raw, expirationDate: raw.expirationDate || null };
+    const payload = {
+      ...raw,
+      costPrice: raw.costPrice === '' || raw.costPrice === null ? null : Number(raw.costPrice),
+      expirationDate: raw.expirationDate || null
+    };
 
     const request = this.editingProduct
       ? this.productService.updateProduct(this.editingProduct.id, payload)

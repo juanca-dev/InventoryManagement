@@ -20,6 +20,9 @@ namespace InventoryDB.DTOs
         [Range(0, double.MaxValue, ErrorMessage = "El precio debe ser mayor o igual a 0")]
         public decimal Price { get; set; }
 
+        [Range(0, double.MaxValue, ErrorMessage = "El costo debe ser mayor o igual a 0")]
+        public decimal? CostPrice { get; set; }
+
         [MaxLength(50)]
         public string Category { get; set; } = "Otros";
 
@@ -40,6 +43,9 @@ namespace InventoryDB.DTOs
         [Range(0, double.MaxValue, ErrorMessage = "El precio debe ser mayor o igual a 0")]
         public decimal Price { get; set; }
 
+        [Range(0, double.MaxValue, ErrorMessage = "El costo debe ser mayor o igual a 0")]
+        public decimal? CostPrice { get; set; }
+
         [MaxLength(50)]
         public string Category { get; set; } = "Otros";
 
@@ -56,6 +62,7 @@ namespace InventoryDB.DTOs
         public int MinimumStock { get; set; }
         public int CurrentStock { get; set; }
         public decimal Price { get; set; }
+        public decimal? CostPrice { get; set; }
         public string Status { get; set; } = string.Empty;
         public bool IsActive { get; set; }
         public string Category { get; set; } = string.Empty;

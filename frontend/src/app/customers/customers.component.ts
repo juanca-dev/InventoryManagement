@@ -3,6 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CustomerService } from '../services/customer.service';
 import { Customer, CustomerTransaction } from '../models/customer.model';
+import { downloadBlob } from '../core/file-download.util';
+import { STORE_INFO } from '../core/store-info';
+import { todayLocal } from '../core/date.util';
 
 @Component({
   selector: 'app-customers',
@@ -94,6 +97,22 @@ export class CustomersComponent implements OnInit {
   closeLedger(): void {
     this.selectedCustomer = null;
     this.transactions = [];
+  }
+
+  whatsappReminderUrl(customer: Customer): string {
+    const digits = (customer.phone || '').replace(/\D/g, '');
+    const phone = digits.startsWith('51') ? digits : `51${digits}`;
+    const text =
+      `Hola ${customer.fullName}, te escribimos de ${STORE_INFO.name} ` +
+      `para recordarte amablemente tu saldo pendiente de S/ ${customer.balance.toFixed(2)}. ¡Muchas gracias!`;
+    return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+  }
+
+  downloadStatement(customer: Customer): void {
+    this.customerService.downloadStatementPdf(customer.id).subscribe(blob => {
+      const safeName = customer.fullName.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '') || `Cliente_${customer.id}`;
+      downloadBlob(blob, `EstadoCuenta_${safeName}_${todayLocal()}.pdf`);
+    });
   }
 
   registerPayment(): void {

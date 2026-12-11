@@ -1,9 +1,13 @@
 using InventoryDB.Data;
 using InventoryDB.DTOs;
 using InventoryDB.Entities;
+using InventoryDB.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
 
 namespace InventoryDB.Controllers
 {
@@ -20,6 +24,7 @@ namespace InventoryDB.Controllers
         public CustomersController(ApplicationDbContext context)
         {
             _context = context;
+            QuestPDF.Settings.License = LicenseType.Community;
         }
 
         // GET /api/customers?search=&includeInactive=false
@@ -88,6 +93,99 @@ namespace InventoryDB.Controllers
                 .ToListAsync();
 
             return Ok(transactions);
+        }
+
+        // GET /api/customers/{id}/statement/pdf
+        // Exports the customer's credit (fiado) account statement as a clean A4 PDF.
+        [HttpGet("{id}/statement/pdf")]
+        public async Task<IActionResult> ExportStatementPdf(int id)
+        {
+            var customer = await _context.Customers.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Id == id);
+            if (customer == null) return NotFound(new { message = "Cliente no encontrado." });
+
+            var transactions = await _context.CustomerTransactions.AsNoTracking()
+                .Where(t => t.CustomerId == id)
+                .OrderByDescending(t => t.Date)
+                .ToListAsync();
+
+            var totalCharges = transactions.Where(t => t.Type == CustomerTransactionType.Charge).Sum(t => t.Amount);
+            var totalPayments = transactions.Where(t => t.Type == CustomerTransactionType.Payment).Sum(t => t.Amount);
+
+            var document = Document.Create(container =>
+            {
+                container.Page(page =>
+                {
+                    page.Margin(30);
+                    page.Size(PageSizes.A4);
+                    page.DefaultTextStyle(x => x.FontSize(10.5f));
+
+                    page.Header().Column(col =>
+                    {
+                        col.Item().Text("Negocios Jack").FontSize(16).Bold();
+                        col.Item().Text("Estado de Cuenta — Fiado").FontSize(13);
+                        col.Item().PaddingTop(6).Text($"Cliente: {customer.FullName}" +
+                            (string.IsNullOrWhiteSpace(customer.Phone) ? "" : $"  |  Teléfono: {customer.Phone}"));
+                        col.Item().Text($"Fecha de emisión: {PeruTime.Now:dd/MM/yyyy HH:mm}");
+                        col.Item().PaddingTop(4).Text($"Saldo pendiente actual: S/ {customer.Balance:F2}")
+                            .FontSize(12).Bold();
+                    });
+
+                    page.Content().PaddingVertical(14).Column(col =>
+                    {
+                        if (!transactions.Any())
+                        {
+                            col.Item().Text("No hay movimientos registrados para este cliente.").Italic();
+                        }
+                        else
+                        {
+                            col.Item().Table(table =>
+                            {
+                                table.ColumnsDefinition(columns =>
+                                {
+                                    columns.RelativeColumn(2);
+                                    columns.RelativeColumn(1.2f);
+                                    columns.RelativeColumn(1.5f);
+                                    columns.RelativeColumn(3.3f);
+                                });
+
+                                table.Header(header =>
+                                {
+                                    header.Cell().PaddingBottom(4).Text("Fecha").Bold();
+                                    header.Cell().PaddingBottom(4).Text("Tipo").Bold();
+                                    header.Cell().PaddingBottom(4).AlignRight().Text("Monto").Bold();
+                                    header.Cell().PaddingBottom(4).PaddingLeft(8).Text("Detalle").Bold();
+                                });
+
+                                foreach (var t in transactions)
+                                {
+                                    var tipo = t.Type == CustomerTransactionType.Charge ? "Fiado" : "Abono";
+                                    table.Cell().PaddingVertical(2).Text(PeruTime.ToLocal(t.Date).ToString("dd/MM/yyyy HH:mm"));
+                                    table.Cell().PaddingVertical(2).Text(tipo);
+                                    table.Cell().PaddingVertical(2).AlignRight().Text($"S/ {t.Amount:F2}");
+                                    table.Cell().PaddingVertical(2).PaddingLeft(8).Text(t.Note ?? "—");
+                                }
+                            });
+                        }
+
+                        col.Item().PaddingTop(14).LineHorizontal(1);
+                        col.Item().PaddingTop(6).Row(row =>
+                        {
+                            row.RelativeItem().Text($"Total fiado: S/ {totalCharges:F2}");
+                            row.RelativeItem().Text($"Total abonado: S/ {totalPayments:F2}");
+                            row.RelativeItem().AlignRight().Text($"Saldo actual: S/ {customer.Balance:F2}").Bold();
+                        });
+                    });
+
+                    page.Footer().AlignCenter().Text("Negocios Jack — Documento informativo de cuenta corriente").FontSize(9);
+                });
+            });
+
+            var safeName = string.Concat(customer.FullName.Where(ch => char.IsLetterOrDigit(ch) || ch == ' '))
+                .Trim().Replace(' ', '_');
+            if (string.IsNullOrEmpty(safeName)) safeName = $"Cliente_{customer.Id}";
+
+            return File(document.GeneratePdf(), "application/pdf", $"EstadoCuenta_{safeName}_{PeruTime.Today:yyyyMMdd}.pdf");
         }
 
         // POST /api/customers/{id}/payments

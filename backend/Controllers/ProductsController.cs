@@ -148,6 +148,7 @@ namespace InventoryDB.Controllers
                 MinimumStock = dto.MinimumStock,
                 CurrentStock = dto.CurrentStock,
                 Price = dto.Price,
+                CostPrice = dto.CostPrice,
                 Category = string.IsNullOrWhiteSpace(dto.Category) ? "Otros" : dto.Category,
                 ExpirationDate = dto.ExpirationDate
             };
@@ -180,6 +181,7 @@ namespace InventoryDB.Controllers
                 product.MinimumStock = dto.MinimumStock;
                 product.CurrentStock = dto.CurrentStock;
                 product.Price = dto.Price;
+                product.CostPrice = dto.CostPrice;
                 product.Category = string.IsNullOrWhiteSpace(dto.Category) ? "Otros" : dto.Category;
                 product.ExpirationDate = dto.ExpirationDate;
                 product.RecalculateStatus();
@@ -260,6 +262,7 @@ namespace InventoryDB.Controllers
             MinimumStock = p.MinimumStock,
             CurrentStock = p.CurrentStock,
             Price = p.Price,
+            CostPrice = p.CostPrice,
             Status = p.Status.ToString(),
             IsActive = p.IsActive,
             Category = p.Category,

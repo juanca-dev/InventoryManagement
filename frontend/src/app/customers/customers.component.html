@@ -1,27 +1,27 @@
 <div class="container-fluid py-4">
   <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>Customers (Fiado)</h2>
-    <button class="btn btn-primary" (click)="openNewModal()">New customer</button>
+    <h2>Clientes (Fiado)</h2>
+    <button class="btn btn-primary" (click)="openNewModal()">Nuevo cliente</button>
   </div>
 
   <div class="card mb-4" style="max-width: 320px;">
     <div class="card-body">
-      <div class="pos-total-label">Total owed to the store</div>
+      <div class="pos-total-label">Total fiado por cobrar</div>
       <div class="fs-3 fw-bold money text-danger">S/ {{ totalOwed.toFixed(2) }}</div>
     </div>
   </div>
 
   <input type="text" class="form-control mb-3" style="max-width: 320px;"
-         placeholder="Search by name"
+         placeholder="Buscar por nombre"
          [(ngModel)]="search" (ngModelChange)="onSearchChange()">
 
   <div class="table-responsive-wrap">
     <table class="table table-hover align-middle">
       <thead>
         <tr>
-          <th>Name</th>
-          <th>Phone</th>
-          <th>Balance owed</th>
+          <th>Nombre</th>
+          <th>Teléfono</th>
+          <th>Saldo pendiente</th>
           <th></th>
         </tr>
       </thead>
@@ -30,42 +30,48 @@
           <td>{{ c.fullName }}</td>
           <td>{{ c.phone || '—' }}</td>
           <td class="money" [ngClass]="c.balance > 0 ? 'text-danger fw-bold' : ''">S/ {{ c.balance.toFixed(2) }}</td>
-          <td>
-            <button class="btn btn-sm btn-outline-primary" (click)="openLedger(c)">View / Register payment</button>
+          <td class="d-flex flex-wrap gap-1">
+            <button class="btn btn-sm btn-outline-primary" (click)="openLedger(c)">Ver / Registrar abono</button>
+            <button class="btn btn-sm btn-outline-secondary" (click)="downloadStatement(c)">Estado PDF</button>
+            <a class="btn btn-sm btn-outline-success"
+               *ngIf="c.phone && c.balance > 0"
+               [href]="whatsappReminderUrl(c)" target="_blank" rel="noopener">
+              Cobrar WhatsApp
+            </a>
           </td>
         </tr>
         <tr *ngIf="!customers.length">
-          <td colspan="4" class="text-center text-muted py-4">No customers yet.</td>
+          <td colspan="4" class="text-center text-muted py-4">No hay clientes registrados.</td>
         </tr>
       </tbody>
     </table>
   </div>
 </div>
 
-<!-- New customer modal -->
+<!-- Modal: Nuevo cliente -->
 <div class="modal fade show d-block" tabindex="-1" *ngIf="showNewModal" style="background: rgba(0,0,0,0.5);">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <form [formGroup]="newForm" (ngSubmit)="createCustomer()">
         <div class="modal-header">
-          <h5 class="modal-title">New customer</h5>
+          <h5 class="modal-title">Nuevo cliente</h5>
           <button type="button" class="btn-close" (click)="closeNewModal()"></button>
         </div>
         <div class="modal-body">
           <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
           <div class="mb-3">
-            <label class="form-label">Full name</label>
+            <label class="form-label">Nombre completo</label>
             <input type="text" class="form-control" formControlName="fullName">
           </div>
           <div class="mb-3">
-            <label class="form-label">Phone (optional)</label>
+            <label class="form-label">Teléfono / WhatsApp (opcional)</label>
             <input type="text" class="form-control" formControlName="phone">
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" (click)="closeNewModal()">Close</button>
+          <button type="button" class="btn btn-secondary" (click)="closeNewModal()">Cerrar</button>
           <button type="submit" class="btn btn-primary" [disabled]="savingNew">
-            {{ savingNew ? 'Saving...' : 'Save' }}
+            {{ savingNew ? 'Guardando...' : 'Guardar' }}
           </button>
         </div>
       </form>
@@ -73,7 +79,7 @@
   </div>
 </div>
 
-<!-- Ledger + register payment modal -->
+<!-- Modal: Historial + Registrar abono -->
 <div class="modal fade show d-block" tabindex="-1" *ngIf="selectedCustomer" style="background: rgba(0,0,0,0.5);">
   <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content">
@@ -85,37 +91,47 @@
         <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
         <div class="alert alert-success" *ngIf="successMessage">{{ successMessage }}</div>
 
-        <div class="d-flex justify-content-between align-items-center mb-3">
-          <span>Current balance owed</span>
-          <span class="fs-4 fw-bold money" [ngClass]="selectedCustomer.balance > 0 ? 'text-danger' : 'text-success'">
-            S/ {{ selectedCustomer.balance.toFixed(2) }}
-          </span>
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <span>Saldo pendiente actual</span>
+          <div class="d-flex align-items-center gap-2">
+            <span class="fs-4 fw-bold money" [ngClass]="selectedCustomer.balance > 0 ? 'text-danger' : 'text-success'">
+              S/ {{ selectedCustomer.balance.toFixed(2) }}
+            </span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="downloadStatement(selectedCustomer)">
+              Descargar PDF
+            </button>
+            <a class="btn btn-sm btn-outline-success"
+               *ngIf="selectedCustomer.phone && selectedCustomer.balance > 0"
+               [href]="whatsappReminderUrl(selectedCustomer)" target="_blank" rel="noopener">
+              WhatsApp
+            </a>
+          </div>
         </div>
 
         <form [formGroup]="paymentForm" (ngSubmit)="registerPayment()" class="row g-2 align-items-end mb-4">
           <div class="col-5">
-            <label class="form-label">Register payment (abono)</label>
+            <label class="form-label">Registrar abono (S/)</label>
             <input type="number" min="0" step="0.10" class="form-control" formControlName="amount">
           </div>
           <div class="col-5">
-            <label class="form-label">Note (optional)</label>
+            <label class="form-label">Nota (opcional)</label>
             <input type="text" class="form-control" formControlName="note">
           </div>
           <div class="col-2">
             <button type="submit" class="btn btn-success w-100" [disabled]="savingPayment">
-              {{ savingPayment ? '...' : 'Save' }}
+              {{ savingPayment ? '...' : 'Guardar' }}
             </button>
           </div>
         </form>
 
-        <h6>History</h6>
+        <h6>Historial de movimientos</h6>
         <table class="table table-sm">
           <thead>
             <tr>
-              <th>Date</th>
-              <th>Type</th>
-              <th>Amount</th>
-              <th>Note</th>
+              <th>Fecha</th>
+              <th>Tipo</th>
+              <th>Monto</th>
+              <th>Nota</th>
             </tr>
           </thead>
           <tbody>
@@ -130,13 +146,13 @@
               <td>{{ t.note || '—' }}</td>
             </tr>
             <tr *ngIf="!transactions.length">
-              <td colspan="4" class="text-center text-muted py-3">No transactions yet.</td>
+              <td colspan="4" class="text-center text-muted py-3">No hay movimientos registrados.</td>
             </tr>
           </tbody>
         </table>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" (click)="closeLedger()">Close</button>
+        <button type="button" class="btn btn-secondary" (click)="closeLedger()">Cerrar</button>
       </div>
     </div>
   </div>

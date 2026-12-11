@@ -5,6 +5,7 @@ export interface Product {
   minimumStock: number;
   currentStock: number;
   price: number;
+  costPrice?: number | null;
   status: 'Available' | 'OutOfStock';
   isActive: boolean;
   category: string;
@@ -17,6 +18,7 @@ export interface ProductCreate {
   minimumStock: number;
   currentStock: number;
   price: number;
+  costPrice?: number | null;
   category: string;
   expirationDate: string | null;
 }
@@ -26,6 +28,7 @@ export interface ProductUpdate {
   minimumStock: number;
   currentStock: number;
   price: number;
+  costPrice?: number | null;
   category: string;
   expirationDate: string | null;
 }

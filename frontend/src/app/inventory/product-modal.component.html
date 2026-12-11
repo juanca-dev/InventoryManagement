@@ -3,49 +3,61 @@
     <div class="modal-content">
       <form [formGroup]="form" (ngSubmit)="save()">
         <div class="modal-header">
-          <h5 class="modal-title">{{ editingProduct ? 'Edit product' : 'New product' }}</h5>
+          <h5 class="modal-title">{{ editingProduct ? 'Editar producto' : 'Nuevo producto' }}</h5>
           <button type="button" class="btn-close" (click)="close()"></button>
         </div>
         <div class="modal-body">
           <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
 
           <div class="mb-3">
-            <label class="form-label">Code</label>
+            <label class="form-label">Código</label>
             <input type="text" class="form-control" formControlName="code">
             <small class="text-muted" *ngIf="editingProduct">El código no se puede modificar.</small>
           </div>
           <div class="mb-3">
-            <label class="form-label">Name</label>
+            <label class="form-label">Nombre</label>
             <input type="text" class="form-control" formControlName="name">
           </div>
-          <div class="mb-3">
-            <label class="form-label">Minimum Stock</label>
-            <input type="number" min="0" class="form-control" formControlName="minimumStock">
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label">Stock mínimo</label>
+              <input type="number" min="0" class="form-control" formControlName="minimumStock">
+            </div>
+            <div class="col-6">
+              <label class="form-label">Stock actual</label>
+              <input type="number" min="0" class="form-control" formControlName="currentStock">
+            </div>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label">Precio de venta (S/)</label>
+              <input type="number" min="0" step="0.01" class="form-control" formControlName="price">
+            </div>
+            <div class="col-6">
+              <label class="form-label">Costo de compra (S/) <span class="text-muted small">(opcional)</span></label>
+              <input type="number" min="0" step="0.01" class="form-control" formControlName="costPrice" placeholder="Ej. 3.20">
+            </div>
+          </div>
+          <div class="small mb-3" *ngIf="estimatedMargin as m"
+               [ngClass]="m.amount >= 0 ? 'text-success' : 'text-danger'">
+            Ganancia estimada: <strong>S/ {{ m.amount.toFixed(2) }}</strong> ({{ m.percent.toFixed(1) }}%)
           </div>
           <div class="mb-3">
-            <label class="form-label">Current Stock</label>
-            <input type="number" min="0" class="form-control" formControlName="currentStock">
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Price (S/)</label>
-            <input type="number" min="0" step="0.01" class="form-control" formControlName="price">
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Category</label>
+            <label class="form-label">Categoría</label>
             <select class="form-select" formControlName="category">
               <option *ngFor="let c of categories" [value]="c">{{ c }}</option>
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">Expiration date (optional)</label>
+            <label class="form-label">Fecha de vencimiento (opcional)</label>
             <input type="date" class="form-control" formControlName="expirationDate">
             <small class="text-muted">Déjalo vacío si el producto no vence.</small>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" (click)="close()">Close</button>
+          <button type="button" class="btn btn-secondary" (click)="close()">Cerrar</button>
           <button type="submit" class="btn btn-primary" [disabled]="saving">
-            {{ saving ? 'Saving...' : 'Save' }}
+            {{ saving ? 'Guardando...' : 'Guardar' }}
           </button>
         </div>
       </form>

@@ -31,4 +31,8 @@ export class CustomerService {
   deactivateCustomer(customerId: number): Observable<{ message: string }> {
     return this.http.delete<{ message: string }>(`${this.apiUrl}/${customerId}`);
   }
+
+  downloadStatementPdf(customerId: number): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/${customerId}/statement/pdf`, { responseType: 'blob' });
+  }
 }
