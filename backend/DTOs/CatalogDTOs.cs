@@ -7,6 +7,8 @@ namespace InventoryDB.DTOs
         public int Id { get; set; }
         public string Title { get; set; } = string.Empty;
         public string? Description { get; set; }
+        public string? Occasion { get; set; }
+        public decimal? StartingPrice { get; set; }
         public string ImageUrl { get; set; } = string.Empty;
     }
 
@@ -38,6 +40,7 @@ namespace InventoryDB.DTOs
         public string? PhotoUrl { get; set; }
         public string Status { get; set; } = string.Empty;
         public decimal? Price { get; set; }
+        public DateTime? DueDate { get; set; }
         public string? StaffNotes { get; set; }
         public DateTime CreatedAt { get; set; }
     }
@@ -49,6 +52,8 @@ namespace InventoryDB.DTOs
         public string Status { get; set; } = string.Empty;
 
         public decimal? Price { get; set; }
+
+        public DateTime? DueDate { get; set; }
 
         [MaxLength(500)]
         public string? StaffNotes { get; set; }

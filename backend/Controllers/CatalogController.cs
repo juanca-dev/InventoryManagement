@@ -1,6 +1,7 @@
 using InventoryDB.Data;
 using InventoryDB.DTOs;
 using InventoryDB.Entities;
+using InventoryDB.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -41,6 +42,8 @@ namespace InventoryDB.Controllers
                     Id = g.Id,
                     Title = g.Title,
                     Description = g.Description,
+                    Occasion = g.Occasion,
+                    StartingPrice = g.StartingPrice,
                     ImageUrl = "/uploads/gallery/" + g.ImagePath
                 })
                 .ToListAsync();
@@ -98,6 +101,27 @@ namespace InventoryDB.Controllers
             return Ok(orders.Select(ToDto).ToList());
         }
 
+        // GET /api/catalog/orders/upcoming?days=2 — Dashboard alert for orders due soon (or overdue).
+        [HttpGet("orders/upcoming")]
+        [Authorize(Roles = "Admin,Operator")]
+        public async Task<ActionResult<List<CustomOrderDto>>> GetUpcomingOrders([FromQuery] int days = 2)
+        {
+            if (days is < 0 or > 30) days = 2;
+
+            var endLocalDate = PeruTime.Today.AddDays(days);
+            var (_, cutoffUtc) = PeruTime.ToUtcRange(endLocalDate);
+
+            var orders = await _context.CustomOrders.AsNoTracking()
+                .Where(o => o.DueDate != null
+                            && o.Status != CustomOrderStatus.Delivered
+                            && o.Status != CustomOrderStatus.Cancelled
+                            && o.DueDate < cutoffUtc)
+                .OrderBy(o => o.DueDate)
+                .ToListAsync();
+
+            return Ok(orders.Select(ToDto).ToList());
+        }
+
         // PUT /api/catalog/orders/{id} — move through the workflow, set the quoted price.
         [HttpPut("orders/{id}")]
         [Authorize(Roles = "Admin,Operator")]
@@ -111,6 +135,7 @@ namespace InventoryDB.Controllers
 
             order.Status = status;
             order.Price = dto.Price;
+            order.DueDate = dto.DueDate;
             order.StaffNotes = dto.StaffNotes;
 
             await _context.SaveChangesAsync();
@@ -122,7 +147,11 @@ namespace InventoryDB.Controllers
         [Authorize(Roles = "Admin")]
         [RequestSizeLimit(6_000_000)]
         public async Task<ActionResult<GalleryItemDto>> AddGalleryItem(
-            [FromForm] string title, [FromForm] string? description, IFormFile photo)
+            [FromForm] string title,
+            [FromForm] string? description,
+            [FromForm] string? occasion,
+            [FromForm] decimal? startingPrice,
+            IFormFile photo)
         {
             var savedName = SaveUploadedImage(photo, "gallery");
             if (savedName == null)
@@ -132,6 +161,8 @@ namespace InventoryDB.Controllers
             {
                 Title = title,
                 Description = description,
+                Occasion = string.IsNullOrWhiteSpace(occasion) ? null : occasion.Trim(),
+                StartingPrice = startingPrice,
                 ImagePath = savedName
             };
             _context.GalleryItems.Add(item);
@@ -142,6 +173,8 @@ namespace InventoryDB.Controllers
                 Id = item.Id,
                 Title = item.Title,
                 Description = item.Description,
+                Occasion = item.Occasion,
+                StartingPrice = item.StartingPrice,
                 ImageUrl = "/uploads/gallery/" + item.ImagePath
             });
         }
@@ -195,6 +228,7 @@ namespace InventoryDB.Controllers
             PhotoUrl = o.PhotoPath != null ? "/uploads/orders/" + o.PhotoPath : null,
             Status = o.Status.ToString(),
             Price = o.Price,
+            DueDate = o.DueDate,
             StaffNotes = o.StaffNotes,
             CreatedAt = o.CreatedAt
         };

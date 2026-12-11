@@ -1,10 +1,28 @@
 <div class="container-fluid py-4">
-  <h2 class="mb-4">Dashboard</h2>
+  <h2 class="mb-4">Panel Principal</h2>
+
+  <!-- Alerta de pedidos personalizados por entregar pronto -->
+  <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4"
+       *ngIf="upcomingOrders.length">
+    <div>
+      <strong>Pedidos personalizados por entregar pronto ({{ upcomingOrders.length }}):</strong>
+      <ul class="mb-0 mt-1 ps-3">
+        <li *ngFor="let o of upcomingOrders">
+          <strong>{{ o.customerName }}</strong> ({{ o.occasion }}) —
+          <span [class.text-danger]="isOverdue(o.dueDate)" [class.fw-bold]="isOverdue(o.dueDate)">
+            {{ o.dueDate | date:'dd/MM/yyyy HH:mm' }}
+            <span *ngIf="isOverdue(o.dueDate)">(¡Vencido!)</span>
+          </span>
+        </li>
+      </ul>
+    </div>
+    <a class="btn btn-sm btn-outline-dark" routerLink="/pedidos-personalizados">Ver pedidos</a>
+  </div>
 
   <div class="row g-4">
     <div class="col-lg-7">
       <div class="card shadow-sm">
-        <div class="card-header">Movement Trend</div>
+        <div class="card-header">Tendencia de Movimientos</div>
         <div class="card-body">
           <canvas #movementsChart height="120"></canvas>
         </div>
@@ -13,15 +31,15 @@
 
     <div class="col-lg-5">
       <div class="card shadow-sm">
-        <div class="card-header">Products with low stock</div>
+        <div class="card-header">Productos con stock bajo</div>
         <div class="card-body p-0">
           <table class="table table-striped mb-0">
             <thead>
               <tr>
-                <th>Code</th>
-                <th>Name</th>
-                <th>Current</th>
-                <th>Minimum</th>
+                <th>Código</th>
+                <th>Nombre</th>
+                <th>Actual</th>
+                <th>Mínimo</th>
               </tr>
             </thead>
             <tbody>
@@ -36,7 +54,7 @@
                 <td>{{ p.minimumStock }}</td>
               </tr>
               <tr *ngIf="!lowStockProducts.length">
-                <td colspan="4" class="text-center text-muted py-3">No low-stock products.</td>
+                <td colspan="4" class="text-center text-muted py-3">Sin productos con stock bajo.</td>
               </tr>
             </tbody>
           </table>
@@ -44,14 +62,14 @@
       </div>
 
       <div class="card shadow-sm mt-4">
-        <div class="card-header">Expiring soon (next 7 days)</div>
+        <div class="card-header">Próximos a vencer (7 días)</div>
         <div class="card-body p-0">
           <table class="table table-striped mb-0">
             <thead>
               <tr>
-                <th>Code</th>
-                <th>Name</th>
-                <th>Expires</th>
+                <th>Código</th>
+                <th>Nombre</th>
+                <th>Vence</th>
               </tr>
             </thead>
             <tbody>
@@ -61,7 +79,7 @@
                 <td class="text-danger fw-bold">{{ p.expirationDate | date:'dd/MM/yyyy' }}</td>
               </tr>
               <tr *ngIf="!expiringProducts.length">
-                <td colspan="3" class="text-center text-muted py-3">Nothing expiring soon.</td>
+                <td colspan="3" class="text-center text-muted py-3">Sin productos próximos a vencer.</td>
               </tr>
             </tbody>
           </table>

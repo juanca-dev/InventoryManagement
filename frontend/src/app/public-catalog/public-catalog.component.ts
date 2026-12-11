@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CatalogService } from '../services/catalog.service';
@@ -19,7 +19,10 @@ export class PublicCatalogComponent implements OnInit {
 
   readonly occasions = ['Cumpleaños', 'Aniversario', 'Día del Niño', 'Baby Shower', 'Otro'];
 
+  @ViewChild('orderFormCard') orderFormCard?: ElementRef<HTMLElement>;
+
   gallery: GalleryItem[] = [];
+  selectedOccasion = '';
   loadingGallery = true;
 
   selectedPhoto: File | null = null;
@@ -43,6 +46,38 @@ export class PublicCatalogComponent implements OnInit {
       next: (items) => { this.gallery = items; this.loadingGallery = false; },
       error: () => this.loadingGallery = false
     });
+  }
+
+  get availableOccasions(): string[] {
+    const set = new Set<string>();
+    for (const item of this.gallery) {
+      if (item.occasion) set.add(item.occasion);
+    }
+    return Array.from(set);
+  }
+
+  get filteredGallery(): GalleryItem[] {
+    if (!this.selectedOccasion) return this.gallery;
+    return this.gallery.filter(item => item.occasion === this.selectedOccasion);
+  }
+
+  selectInspiration(item: GalleryItem): void {
+    const patch: Record<string, string> = {};
+    if (item.occasion && this.occasions.includes(item.occasion)) {
+      patch['occasion'] = item.occasion;
+    } else if (item.occasion) {
+      patch['occasion'] = 'Otro';
+    }
+
+    const refText = `Quiero un detalle parecido a "${item.title}"`;
+    const currentMessage = (this.orderForm.value.message || '').trim();
+    patch['message'] = currentMessage.includes(item.title)
+      ? currentMessage
+      : (currentMessage ? `${refText}. ${currentMessage}` : `${refText}. `);
+
+    this.orderForm.patchValue(patch);
+    this.submitSuccess = false;
+    this.orderFormCard?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   onPhotoSelected(event: Event): void {

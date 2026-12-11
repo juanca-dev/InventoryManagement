@@ -726,14 +726,14 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   padding: 2rem 1.25rem;
 }
 
-/* 2-column layout: gallery on the left, order form pinned on the right —
+/* 2-column layout: gallery on the left, order form pinned near the right edge —
    stacks to one column on mobile since there's no room for both side by side. */
 .public-catalog-body-2col {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 2rem 1.25rem;
+  width: 100%;
+  margin: 0;
+  padding: 2rem 0.75rem 2rem 2rem;
   display: grid;
-  grid-template-columns: 1.3fr 1fr;
+  grid-template-columns: 1fr minmax(340px, 440px);
   gap: 2rem;
   align-items: start;
 }
@@ -744,9 +744,14 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 860px) {
   .public-catalog-body-2col {
     grid-template-columns: 1fr;
+    padding: 1.5rem 1rem;
   }
   .catalog-form-col {
     position: static;
+  }
+  .public-catalog-body-2col .order-form-card {
+    max-width: 100%;
+    margin: 0 auto;
   }
 }
 
@@ -801,8 +806,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   padding: 1.75rem;
-  max-width: 480px;
-  margin: 0 auto;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 0 0 auto;
 }
 
 .photo-preview {

@@ -28,6 +28,11 @@ export class CatalogService {
     return this.http.get<CustomOrder[]>(`${this.apiUrl}/orders`, { params });
   }
 
+  getUpcomingOrders(days = 2): Observable<CustomOrder[]> {
+    const params = new HttpParams().set('days', days);
+    return this.http.get<CustomOrder[]>(`${this.apiUrl}/orders/upcoming`, { params });
+  }
+
   updateOrder(id: number, update: CustomOrderUpdate): Observable<CustomOrder> {
     return this.http.put<CustomOrder>(`${this.apiUrl}/orders/${id}`, update);
   }

@@ -13,27 +13,44 @@
       <h2>Nuestros trabajos</h2>
       <p class="text-muted">Cumpleaños, Día del Niño, aniversarios, baby shower... cada detalle se arma a tu gusto.</p>
 
+      <div class="d-flex flex-wrap gap-2 mb-3" *ngIf="!loadingGallery && availableOccasions.length > 0">
+        <button type="button" class="btn btn-sm"
+                [ngClass]="selectedOccasion === '' ? 'btn-primary' : 'btn-outline-secondary'"
+                (click)="selectedOccasion = ''">
+          Todos
+        </button>
+        <button type="button" class="btn btn-sm"
+                *ngFor="let occ of availableOccasions"
+                [ngClass]="selectedOccasion === occ ? 'btn-primary' : 'btn-outline-secondary'"
+                (click)="selectedOccasion = occ">
+          {{ occ }}
+        </button>
+      </div>
+
       <div class="text-center text-muted py-4" *ngIf="loadingGallery">Cargando...</div>
 
       <div class="gallery-grid" *ngIf="!loadingGallery">
-        <div class="gallery-card" *ngFor="let item of gallery">
+        <div class="gallery-card" *ngFor="let item of filteredGallery">
           <img [src]="apiOrigin + item.imageUrl" [alt]="item.title">
           <div class="gallery-card-body">
             <span class="gallery-card-tag" *ngIf="item.occasion">{{ item.occasion }}</span>
             <strong>{{ item.title }}</strong>
             <p *ngIf="item.description">{{ item.description }}</p>
             <p class="gallery-card-price" *ngIf="item.startingPrice">Desde S/ {{ item.startingPrice.toFixed(2) }}</p>
+            <button type="button" class="btn btn-outline-primary btn-sm w-100 mt-2" (click)="selectInspiration(item)">
+              Quiero uno parecido
+            </button>
           </div>
         </div>
-        <div class="text-center text-muted py-4 w-100" *ngIf="!gallery.length">
-          Muy pronto vamos a subir ejemplos de nuestros trabajos aquí.
+        <div class="text-center text-muted py-4 w-100" *ngIf="!filteredGallery.length">
+          {{ selectedOccasion ? 'No hay ejemplos publicados para esta ocasión todavía.' : 'Muy pronto vamos a subir ejemplos de nuestros trabajos aquí.' }}
         </div>
       </div>
     </section>
 
     <!-- RIGHT: order form -->
     <section class="catalog-form-col">
-      <div class="order-form-card">
+      <div class="order-form-card" #orderFormCard>
         <h2>Cuéntanos qué necesitas</h2>
 
         <div class="alert alert-success" *ngIf="submitSuccess">
