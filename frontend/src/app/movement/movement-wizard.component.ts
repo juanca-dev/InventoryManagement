@@ -94,7 +94,7 @@ export class MovementWizardComponent {
 
   save(): void {
     if (!this.details.length) {
-      this.errorMessage = 'Add at least one product before saving.';
+      this.errorMessage = 'Agrega al menos un producto antes de guardar.';
       return;
     }
 
@@ -110,14 +110,14 @@ export class MovementWizardComponent {
     }).subscribe({
       next: () => {
         this.saving = false;
-        this.successMessage = 'Movement saved successfully.';
+        this.successMessage = 'Movimiento registrado correctamente.';
         this.details = [];
         this.step = 1;
         this.headerForm.reset({ movementType: 'Entry', date: todayLocal(), observation: '' });
       },
       error: (err) => {
         this.saving = false;
-        this.errorMessage = err?.error?.message || 'An error occurred while saving the movement.';
+        this.errorMessage = err?.error?.message || 'Ocurrió un error al guardar el movimiento.';
       }
     });
   }

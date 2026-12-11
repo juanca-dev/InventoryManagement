@@ -1,7 +1,7 @@
 <div class="container-fluid py-4">
   <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>Employees</h2>
-    <button class="btn btn-primary" (click)="openNewModal()">New employee</button>
+    <h2>Empleados</h2>
+    <button class="btn btn-primary" (click)="openNewModal()">Nuevo empleado</button>
   </div>
 
   <div class="alert alert-success" *ngIf="successMessage">{{ successMessage }}</div>
@@ -10,10 +10,10 @@
     <table class="table table-hover align-middle">
       <thead>
         <tr>
-          <th>Name</th>
-          <th>Email</th>
-          <th>Role</th>
-          <th>Status</th>
+          <th>Nombre</th>
+          <th>Correo</th>
+          <th>Rol</th>
+          <th>Estado</th>
           <th></th>
         </tr>
       </thead>
@@ -26,62 +26,62 @@
           </td>
           <td>
             <span class="badge" [ngClass]="u.isActive ? 'bg-success' : 'bg-danger'">
-              {{ u.isActive ? 'Active' : 'Deactivated' }}
+              {{ u.isActive ? 'Activo' : 'Desactivado' }}
             </span>
           </td>
           <td class="d-flex gap-2">
-            <button class="btn btn-sm btn-outline-primary" (click)="openResetModal(u)">Reset password</button>
+            <button class="btn btn-sm btn-outline-primary" (click)="openResetModal(u)">Restablecer clave</button>
             <button class="btn btn-sm" [ngClass]="u.isActive ? 'btn-outline-danger' : 'btn-outline-success'"
                     (click)="toggleActive(u)">
-              {{ u.isActive ? 'Deactivate' : 'Reactivate' }}
+              {{ u.isActive ? 'Desactivar' : 'Reactivar' }}
             </button>
           </td>
         </tr>
         <tr *ngIf="!users.length">
-          <td colspan="5" class="text-center text-muted py-4">No employees yet.</td>
+          <td colspan="5" class="text-center text-muted py-4">No hay empleados registrados.</td>
         </tr>
       </tbody>
     </table>
   </div>
 </div>
 
-<!-- New employee modal -->
+<!-- Modal: Nuevo empleado -->
 <div class="modal fade show d-block" tabindex="-1" *ngIf="showNewModal" style="background: rgba(0,0,0,0.5);">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <form [formGroup]="newForm" (ngSubmit)="createUser()">
         <div class="modal-header">
-          <h5 class="modal-title">New employee</h5>
+          <h5 class="modal-title">Nuevo empleado</h5>
           <button type="button" class="btn-close" (click)="closeNewModal()"></button>
         </div>
         <div class="modal-body">
           <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
 
           <div class="mb-3">
-            <label class="form-label">Full name</label>
+            <label class="form-label">Nombre completo</label>
             <input type="text" class="form-control" formControlName="fullName">
           </div>
           <div class="mb-3">
-            <label class="form-label">Email</label>
+            <label class="form-label">Correo electrónico</label>
             <input type="email" class="form-control" formControlName="email">
           </div>
           <div class="mb-3">
-            <label class="form-label">Password</label>
+            <label class="form-label">Contraseña</label>
             <input type="text" class="form-control" formControlName="password">
             <small class="text-muted">Mínimo 6 caracteres. Compártela con el empleado por un medio seguro.</small>
           </div>
           <div class="mb-3">
-            <label class="form-label">Role</label>
+            <label class="form-label">Rol</label>
             <select class="form-select" formControlName="role">
-              <option value="Operator">Operator (vende, no toca catálogo)</option>
-              <option value="Admin">Admin (acceso total)</option>
+              <option value="Operator">Vendedor / Operador (vende, no edita catálogo)</option>
+              <option value="Admin">Administrador (acceso total)</option>
             </select>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" (click)="closeNewModal()">Close</button>
+          <button type="button" class="btn btn-secondary" (click)="closeNewModal()">Cerrar</button>
           <button type="submit" class="btn btn-primary" [disabled]="savingNew">
-            {{ savingNew ? 'Saving...' : 'Save' }}
+            {{ savingNew ? 'Guardando...' : 'Guardar' }}
           </button>
         </div>
       </form>
@@ -89,27 +89,27 @@
   </div>
 </div>
 
-<!-- Reset password modal -->
+<!-- Modal: Restablecer contraseña -->
 <div class="modal fade show d-block" tabindex="-1" *ngIf="resettingUser" style="background: rgba(0,0,0,0.5);">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <form [formGroup]="resetForm" (ngSubmit)="submitReset()">
         <div class="modal-header">
-          <h5 class="modal-title">Reset password — {{ resettingUser.fullName }}</h5>
+          <h5 class="modal-title">Restablecer clave — {{ resettingUser.fullName }}</h5>
           <button type="button" class="btn-close" (click)="closeResetModal()"></button>
         </div>
         <div class="modal-body">
           <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
 
           <div class="mb-3">
-            <label class="form-label">New password</label>
+            <label class="form-label">Nueva contraseña</label>
             <input type="text" class="form-control" formControlName="newPassword">
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" (click)="closeResetModal()">Close</button>
+          <button type="button" class="btn btn-secondary" (click)="closeResetModal()">Cerrar</button>
           <button type="submit" class="btn btn-primary" [disabled]="savingReset">
-            {{ savingReset ? 'Saving...' : 'Save' }}
+            {{ savingReset ? 'Guardando...' : 'Guardar' }}
           </button>
         </div>
       </form>

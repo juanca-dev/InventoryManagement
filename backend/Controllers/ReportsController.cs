@@ -101,8 +101,8 @@ namespace InventoryDB.Controllers
                 foreach (var d in m.Details)
                 {
                     ws.Cell(row, 1).Value = PeruTime.ToLocal(m.Date);
-                    ws.Cell(row, 2).Value = m.MovementType.ToString();
-                    ws.Cell(row, 3).Value = d.Product?.Name ?? d.ProductId.ToString();
+                    ws.Cell(row, 2).Value = m.MovementType == MovementType.Entry ? "Entrada" : "Salida";
+                    ws.Cell(row, 3).Value = d.Product?.Name ?? d.Description ?? d.ProductId?.ToString() ?? "-";
                     ws.Cell(row, 4).Value = d.Quantity;
                     ws.Cell(row, 5).Value = m.Observation;
                     row++;
@@ -232,6 +232,23 @@ namespace InventoryDB.Controllers
 
             if (movement == null) return NotFound();
 
+            var payments = await _context.SalePayments.AsNoTracking()
+                .Where(p => p.MovementId == id)
+                .ToListAsync();
+
+            var cajero = await _context.Users.AsNoTracking()
+                .Where(u => u.Id == movement.CreatedByUserId)
+                .Select(u => u.FullName)
+                .FirstOrDefaultAsync() ?? "—";
+
+            var hasPrices = movement.Details.Any(d => d.UnitPrice.HasValue);
+            var total = movement.Details.Sum(d => (d.UnitPrice ?? 0) * d.Quantity);
+            var totalReceived = payments.Sum(p => p.Amount);
+            var change = payments.Any() ? Math.Max(0, totalReceived - total) : 0;
+            var tipoLabel = movement.Observation == "Venta mostrador (POS)"
+                ? "Venta mostrador (POS)"
+                : (movement.MovementType == MovementType.Entry ? "Entrada" : "Salida");
+
             var document = Document.Create(container =>
             {
                 container.Page(page =>
@@ -242,34 +259,87 @@ namespace InventoryDB.Controllers
 
                     page.Header().Column(col =>
                     {
-                        col.Item().Text("Mi Empresa S.A.C.").FontSize(16).Bold();
+                        col.Item().Text("Negocios Jack").FontSize(16).Bold();
                         col.Item().Text($"Comprobante de Movimiento N° {movement.Id}").FontSize(13);
-                        col.Item().Text($"Tipo: {movement.MovementType}  |  Fecha: {PeruTime.ToLocal(movement.Date):dd/MM/yyyy}");
+                        col.Item().Text($"Tipo: {tipoLabel}  |  Fecha: {PeruTime.ToLocal(movement.Date):dd/MM/yyyy HH:mm}");
+                        col.Item().Text($"Registrado por: {cajero}");
                         if (!string.IsNullOrWhiteSpace(movement.Observation))
                             col.Item().Text($"Observación: {movement.Observation}");
+
+                        if (movement.IsVoided)
+                        {
+                            col.Item().PaddingTop(6).Border(1).Padding(6).Column(v =>
+                            {
+                                v.Item().Text("*** VENTA ANULADA ***").Bold();
+                                if (movement.VoidedAt.HasValue)
+                                    v.Item().Text($"Fecha de anulación: {PeruTime.ToLocal(movement.VoidedAt.Value):dd/MM/yyyy HH:mm}").FontSize(10);
+                                if (!string.IsNullOrWhiteSpace(movement.VoidReason))
+                                    v.Item().Text($"Motivo: {movement.VoidReason}").FontSize(10);
+                            });
+                        }
                     });
 
-                    page.Content().PaddingVertical(15).Table(table =>
+                    page.Content().PaddingVertical(15).Column(col =>
                     {
-                        table.ColumnsDefinition(columns =>
+                        col.Item().Table(table =>
                         {
-                            columns.RelativeColumn(2);
-                            columns.RelativeColumn(4);
-                            columns.RelativeColumn(1);
+                            table.ColumnsDefinition(columns =>
+                            {
+                                columns.RelativeColumn(2);
+                                columns.RelativeColumn(4);
+                                columns.RelativeColumn(1);
+                                if (hasPrices)
+                                {
+                                    columns.RelativeColumn(1.5f);
+                                    columns.RelativeColumn(1.5f);
+                                }
+                            });
+
+                            table.Header(header =>
+                            {
+                                header.Cell().PaddingBottom(4).Text("Código").Bold();
+                                header.Cell().PaddingBottom(4).Text("Producto").Bold();
+                                header.Cell().PaddingBottom(4).AlignRight().Text("Cant.").Bold();
+                                if (hasPrices)
+                                {
+                                    header.Cell().PaddingBottom(4).AlignRight().Text("P. Unit.").Bold();
+                                    header.Cell().PaddingBottom(4).AlignRight().Text("Subtotal").Bold();
+                                }
+                            });
+
+                            foreach (var d in movement.Details)
+                            {
+                                var code = d.Product?.Code ?? (d.ProductId == null ? "PERSONALIZADO" : "-");
+                                var name = d.Product?.Name ?? d.Description ?? "-";
+                                table.Cell().PaddingVertical(2).Text(code);
+                                table.Cell().PaddingVertical(2).Text(name);
+                                table.Cell().PaddingVertical(2).AlignRight().Text(d.Quantity.ToString());
+                                if (hasPrices)
+                                {
+                                    var unit = d.UnitPrice ?? 0;
+                                    table.Cell().PaddingVertical(2).AlignRight().Text($"S/ {unit:F2}");
+                                    table.Cell().PaddingVertical(2).AlignRight().Text($"S/ {unit * d.Quantity:F2}");
+                                }
+                            }
                         });
 
-                        table.Header(header =>
+                        if (hasPrices)
                         {
-                            header.Cell().Text("Código").Bold();
-                            header.Cell().Text("Producto").Bold();
-                            header.Cell().Text("Cantidad").Bold();
-                        });
+                            col.Item().PaddingTop(10).LineHorizontal(1);
+                            col.Item().PaddingTop(6).AlignRight().Text($"TOTAL: S/ {total:F2}").FontSize(13).Bold();
 
-                        foreach (var d in movement.Details)
-                        {
-                            table.Cell().Text(d.Product?.Code ?? "-");
-                            table.Cell().Text(d.Product?.Name ?? "-");
-                            table.Cell().Text(d.Quantity.ToString());
+                            if (payments.Any())
+                            {
+                                col.Item().PaddingTop(8).Text("Métodos de pago:").Bold();
+                                foreach (var p in payments)
+                                {
+                                    col.Item().Text($"• {p.Method}: S/ {p.Amount:F2}");
+                                }
+                                if (change > 0)
+                                {
+                                    col.Item().PaddingTop(2).Text($"Vuelto entregado: S/ {change:F2}").Bold();
+                                }
+                            }
                         }
                     });
 

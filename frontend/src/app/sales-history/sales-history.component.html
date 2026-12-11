@@ -1,8 +1,8 @@
 <div class="container-fluid py-4" *ngIf="!selectedReceipt">
   <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="mb-0">Sales History</h2>
+    <h2 class="mb-0">Historial de Ventas</h2>
     <button class="btn btn-outline-secondary" [disabled]="exporting" (click)="exportExcel()">
-      {{ exporting ? 'Exportando...' : 'Export Excel' }}
+      {{ exporting ? 'Exportando...' : 'Exportar Excel' }}
     </button>
   </div>
 
@@ -17,11 +17,11 @@
   </div>
 
   <div class="mb-3 d-flex align-items-center gap-3">
-    <label class="form-label mb-0">Filter by date:</label>
+    <label class="form-label mb-0">Filtrar por fecha:</label>
     <input type="date" class="form-control" style="max-width: 200px;"
            [(ngModel)]="filterDate" (ngModelChange)="onFilterChange()">
     <button class="btn btn-outline-secondary btn-sm" *ngIf="filterDate" (click)="filterDate=''; onFilterChange()">
-      Clear filter
+      Limpiar filtro
     </button>
   </div>
 
@@ -30,8 +30,8 @@
     <thead>
       <tr>
         <th>Ticket N°</th>
-        <th>Date</th>
-        <th>Items</th>
+        <th>Fecha</th>
+        <th>Ítems</th>
         <th>Total</th>
         <th></th>
       </tr>
@@ -43,13 +43,13 @@
         <td>{{ s.itemCount }}</td>
         <td class="money">S/ {{ s.total.toFixed(2) }}</td>
         <td>
-          <button class="btn btn-sm btn-outline-primary" (click)="viewReceipt(s.movementId)">View / Reprint</button>
+          <button class="btn btn-sm btn-outline-primary" (click)="viewReceipt(s.movementId)">Ver / Reimprimir</button>
           <button class="btn btn-sm btn-outline-secondary ms-1" (click)="viewPdf(s.movementId)">Ver PDF</button>
           <button class="btn btn-sm btn-outline-danger ms-1" *ngIf="isAdmin" (click)="openVoidModal(s.movementId)">Anular</button>
         </td>
       </tr>
       <tr *ngIf="!sales.length">
-        <td colspan="5" class="text-center text-muted py-4">No sales found for this filter.</td>
+        <td colspan="5" class="text-center text-muted py-4">No se encontraron ventas para este filtro.</td>
       </tr>
     </tbody>
   </table>
@@ -58,13 +58,13 @@
   <nav *ngIf="totalPages() > 1">
     <ul class="pagination">
       <li class="page-item" [class.disabled]="page === 1">
-        <a class="page-link" (click)="goToPage(page - 1)">Previous</a>
+        <a class="page-link" (click)="goToPage(page - 1)">Anterior</a>
       </li>
       <li class="page-item" *ngFor="let p of [].constructor(totalPages()); let i = index" [class.active]="page === i + 1">
         <a class="page-link" (click)="goToPage(i + 1)">{{ i + 1 }}</a>
       </li>
       <li class="page-item" [class.disabled]="page === totalPages()">
-        <a class="page-link" (click)="goToPage(page + 1)">Next</a>
+        <a class="page-link" (click)="goToPage(page + 1)">Siguiente</a>
       </li>
     </ul>
   </nav>
