@@ -434,7 +434,8 @@ namespace InventoryDB.Controllers
             if (top is < 1 or > 100) top = 10;
 
             var query = _context.MovementDetails.AsNoTracking()
-                .Where(d => d.Movement!.MovementType == MovementType.Exit
+                .Where(d => d.ProductId != null
+                            && d.Movement!.MovementType == MovementType.Exit
                             && d.Movement.Observation == SaleObservation
                             && !d.Movement.IsVoided)
                 .AsQueryable();
@@ -453,7 +454,7 @@ namespace InventoryDB.Controllers
             var rows = await query
                 .Select(d => new
                 {
-                    d.ProductId,
+                    ProductId = d.ProductId!.Value,
                     Code = d.Product!.Code,
                     Name = d.Product.Name,
                     d.Quantity,

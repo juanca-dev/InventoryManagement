@@ -42,6 +42,8 @@ namespace InventoryDB.Entities
         [Column(TypeName = "decimal(10,2)")]
         public decimal? Price { get; set; } // set by staff once quoted; null while pending
 
+        public DateTime? DueDate { get; set; }
+
         [MaxLength(500)]
         public string? StaffNotes { get; set; }
 

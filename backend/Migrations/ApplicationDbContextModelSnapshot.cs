@@ -112,6 +112,9 @@ namespace InventoryDB.Api.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<DateTime?>("DueDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Message")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -230,6 +233,13 @@ namespace InventoryDB.Api.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<string>("Occasion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal?>("StartingPrice")
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -291,14 +301,21 @@ namespace InventoryDB.Api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Description")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<int>("MovementId")
                         .HasColumnType("int");
 
-                    b.Property<int>("ProductId")
+                    b.Property<int?>("ProductId")
                         .HasColumnType("int");
 
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
+
+                    b.Property<decimal?>("UnitCost")
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<decimal?>("UnitPrice")
                         .HasColumnType("decimal(10,2)");
@@ -329,6 +346,9 @@ namespace InventoryDB.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal?>("CostPrice")
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<int>("CurrentStock")
                         .HasColumnType("int");
@@ -555,8 +575,7 @@ namespace InventoryDB.Api.Migrations
                     b.HasOne("InventoryDB.Entities.Product", "Product")
                         .WithMany("MovementDetails")
                         .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Movement");
 

@@ -30,6 +30,9 @@ namespace InventoryDB.Entities
         [Column(TypeName = "decimal(10,2)")]
         public decimal Price { get; set; }
 
+        [Column(TypeName = "decimal(10,2)")]
+        public decimal? CostPrice { get; set; }
+
         [Required]
         public ProductStatus Status { get; set; } = ProductStatus.OutOfStock;
 

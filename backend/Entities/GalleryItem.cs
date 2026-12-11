@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace InventoryDB.Entities
 {
@@ -14,6 +15,12 @@ namespace InventoryDB.Entities
 
         [MaxLength(300)]
         public string? Description { get; set; }
+
+        [MaxLength(100)]
+        public string? Occasion { get; set; }
+
+        [Column(TypeName = "decimal(10,2)")]
+        public decimal? StartingPrice { get; set; }
 
         [Required]
         public string ImagePath { get; set; } = string.Empty; // filename under Uploads/gallery/
