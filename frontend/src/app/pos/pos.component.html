@@ -129,6 +129,19 @@
     </select>
   </div>
 
+  <div class="mb-3">
+    <div class="small text-muted mb-1">Pago rápido en efectivo:</div>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-outline-success btn-sm" (click)="applyQuickCash('exact')">
+        Exacto (S/ {{ total.toFixed(2) }})
+      </button>
+      <button type="button" class="btn btn-outline-secondary btn-sm"
+              *ngFor="let bill of quickCashAmounts" (click)="applyQuickCash(bill)">
+        S/ {{ bill }}
+      </button>
+    </div>
+  </div>
+
   <button class="btn btn-outline-secondary btn-sm mb-4" (click)="addPaymentLine()">+ Agregar otro método de pago</button>
 
   <div class="card mb-4">
@@ -160,8 +173,9 @@
 <div class="container py-4" style="max-width: 400px;" *ngIf="step === 'receipt' && lastReceipt">
   <app-receipt-ticket [receipt]="lastReceipt"></app-receipt-ticket>
 
-  <div class="d-flex gap-2 mt-3 no-print">
+  <div class="d-flex gap-2 mt-3 no-print flex-wrap">
     <button class="btn btn-outline-secondary flex-fill" (click)="printReceipt()">Imprimir ticket</button>
-    <button class="btn btn-primary flex-fill" (click)="newSale()">Nueva venta</button>
+    <button class="btn btn-outline-success flex-fill" (click)="shareReceiptWhatsApp()">WhatsApp</button>
+    <button class="btn btn-primary w-100 mt-1" (click)="newSale()">Nueva venta</button>
   </div>
 </div>

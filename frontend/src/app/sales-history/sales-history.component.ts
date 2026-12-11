@@ -7,6 +7,7 @@ import { SaleHistoryItem, SaleReceipt } from '../models/sale.model';
 import { ReceiptTicketComponent } from '../receipt-ticket/receipt-ticket.component';
 import { ReportViewerModalComponent } from '../report-viewer-modal/report-viewer-modal.component';
 import { downloadBlob } from '../core/file-download.util';
+import { buildTicketWhatsappUrl } from '../core/whatsapp-ticket.util';
 import { environment } from '../../environments/environment';
 
 @Component({
@@ -136,6 +137,11 @@ export class SalesHistoryComponent implements OnInit {
 
   printReceipt(): void {
     window.print();
+  }
+
+  shareReceiptWhatsApp(): void {
+    if (!this.selectedReceipt) return;
+    window.open(buildTicketWhatsappUrl(this.selectedReceipt), '_blank', 'noopener');
   }
 
   // Exports the currently filtered date if one is set, otherwise the full history.

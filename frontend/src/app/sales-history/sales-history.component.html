@@ -74,11 +74,12 @@
 <div class="container py-4" style="max-width: 400px;" *ngIf="selectedReceipt">
   <app-receipt-ticket [receipt]="selectedReceipt"></app-receipt-ticket>
 
-  <div class="d-flex gap-2 mt-3 no-print">
-    <button class="btn btn-outline-secondary flex-fill" (click)="printReceipt()">Print</button>
+  <div class="d-flex gap-2 mt-3 no-print flex-wrap">
+    <button class="btn btn-outline-secondary flex-fill" (click)="printReceipt()">Imprimir</button>
+    <button class="btn btn-outline-success flex-fill" (click)="shareReceiptWhatsApp()">WhatsApp</button>
     <button class="btn btn-outline-danger flex-fill" *ngIf="isAdmin && !selectedReceipt.isVoided"
             (click)="openVoidModal(selectedReceipt.movementId, true)">Anular</button>
-    <button class="btn btn-primary flex-fill" (click)="closeReceipt()">Back to list</button>
+    <button class="btn btn-primary w-100 mt-1" (click)="closeReceipt()">Volver al listado</button>
   </div>
 </div>
 

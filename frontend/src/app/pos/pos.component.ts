@@ -9,6 +9,7 @@ import { Product } from '../models/product.model';
 import { CartLine, PaymentDetail, PaymentMethod, SaleReceipt } from '../models/sale.model';
 import { Customer } from '../models/customer.model';
 import { ReceiptTicketComponent } from '../receipt-ticket/receipt-ticket.component';
+import { buildTicketWhatsappUrl } from '../core/whatsapp-ticket.util';
 
 type PosStep = 'cart' | 'payment' | 'receipt';
 
@@ -32,6 +33,7 @@ export class PosComponent implements OnInit, AfterViewInit {
   // to whatever cash was actually handed over, or adds more lines for a split payment.
   payments: PaymentDetail[] = [];
   readonly paymentMethods: PaymentMethod[] = ['Efectivo', 'Tarjeta', 'Yape', 'Plin', 'Fiado'];
+  readonly quickCashAmounts = [10, 20, 50, 100];
   customers: Customer[] = [];
 
   errorMessage = '';
@@ -188,6 +190,24 @@ export class PosComponent implements OnInit, AfterViewInit {
     this.payments.splice(index, 1);
   }
 
+  // Botones rápidos de efectivo (Exacto, S/ 10, 20, 50, 100) para agilizar el mostrador/celular.
+  applyQuickCash(amount: number | 'exact'): void {
+    const otherPaid = this.payments
+      .filter(p => p.method !== 'Efectivo')
+      .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+
+    const targetAmount = amount === 'exact'
+      ? Math.max(0, Number((this.total - otherPaid).toFixed(2)))
+      : amount;
+
+    const cashLine = this.payments.find(p => p.method === 'Efectivo');
+    if (cashLine) {
+      cashLine.amount = targetAmount;
+    } else {
+      this.payments.unshift({ method: 'Efectivo', amount: targetAmount });
+    }
+  }
+
   get totalPaid(): number {
     return this.payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
   }
@@ -246,6 +266,11 @@ export class PosComponent implements OnInit, AfterViewInit {
 
   printReceipt(): void {
     window.print();
+  }
+
+  shareReceiptWhatsApp(): void {
+    if (!this.lastReceipt) return;
+    window.open(buildTicketWhatsappUrl(this.lastReceipt), '_blank', 'noopener');
   }
 
   newSale(): void {

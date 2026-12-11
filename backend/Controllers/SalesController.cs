@@ -61,13 +61,30 @@ namespace InventoryDB.Controllers
                     return BadRequest(new { message = "Uno o más clientes no existen o están inactivos.", customerIds = missingCustomers });
             }
 
+            // Validar que cada ítem sea o producto de inventario o línea personalizada válida
+            foreach (var item in dto.Items)
+            {
+                if (!item.ProductId.HasValue)
+                {
+                    if (string.IsNullOrWhiteSpace(item.CustomDescription) || !item.CustomUnitPrice.HasValue || item.CustomUnitPrice.Value <= 0)
+                        return BadRequest(new { message = "Cada ítem personalizado requiere descripción y precio mayor a 0." });
+                }
+            }
+
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                var productIds = dto.Items.Select(i => i.ProductId).Distinct().ToList();
-                var products = await _context.Products
-                    .Where(p => productIds.Contains(p.Id) && p.IsActive)
-                    .ToDictionaryAsync(p => p.Id);
+                var productIds = dto.Items
+                    .Where(i => i.ProductId.HasValue)
+                    .Select(i => i.ProductId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                var products = productIds.Any()
+                    ? await _context.Products
+                        .Where(p => productIds.Contains(p.Id) && p.IsActive)
+                        .ToDictionaryAsync(p => p.Id)
+                    : new Dictionary<int, Product>();
 
                 var missing = productIds.Where(id => !products.ContainsKey(id)).ToList();
                 if (missing.Any())
@@ -77,7 +94,8 @@ namespace InventoryDB.Controllers
                 }
 
                 var requestedByProduct = dto.Items
-                    .GroupBy(i => i.ProductId)
+                    .Where(i => i.ProductId.HasValue)
+                    .GroupBy(i => i.ProductId!.Value)
                     .ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity));
 
                 var insufficient = new List<InsufficientStockItem>();
@@ -103,7 +121,8 @@ namespace InventoryDB.Controllers
                 }
 
                 // ---- Compute the sale total first, so we can validate the payments against it ----
-                decimal total = dto.Items.Sum(i => products[i.ProductId].Price * i.Quantity);
+                decimal total = dto.Items.Sum(i =>
+                    (i.ProductId.HasValue ? products[i.ProductId.Value].Price : i.CustomUnitPrice!.Value) * i.Quantity);
                 decimal totalReceived = dto.Payments.Sum(p => p.Amount);
                 decimal cashReceived = dto.Payments.Where(p => p.Method == CashMethod).Sum(p => p.Amount);
 
@@ -143,27 +162,54 @@ namespace InventoryDB.Controllers
 
                 foreach (var item in dto.Items)
                 {
-                    var product = products[item.ProductId];
-
-                    _context.MovementDetails.Add(new MovementDetail
+                    if (item.ProductId.HasValue)
                     {
-                        MovementId = movement.Id,
-                        ProductId = product.Id,
-                        Quantity = item.Quantity,
-                        UnitPrice = product.Price
-                    });
+                        var product = products[item.ProductId.Value];
 
-                    product.CurrentStock -= item.Quantity;
-                    product.RecalculateStatus();
+                        _context.MovementDetails.Add(new MovementDetail
+                        {
+                            MovementId = movement.Id,
+                            ProductId = product.Id,
+                            Quantity = item.Quantity,
+                            UnitPrice = product.Price,
+                            UnitCost = product.CostPrice
+                        });
 
-                    receiptItems.Add(new SaleReceiptItemDto
+                        product.CurrentStock -= item.Quantity;
+                        product.RecalculateStatus();
+
+                        receiptItems.Add(new SaleReceiptItemDto
+                        {
+                            ProductCode = product.Code,
+                            ProductName = product.Name,
+                            Quantity = item.Quantity,
+                            UnitPrice = product.Price,
+                            Subtotal = product.Price * item.Quantity
+                        });
+                    }
+                    else
                     {
-                        ProductCode = product.Code,
-                        ProductName = product.Name,
-                        Quantity = item.Quantity,
-                        UnitPrice = product.Price,
-                        Subtotal = product.Price * item.Quantity
-                    });
+                        var desc = item.CustomDescription!.Trim();
+                        var unitPrice = item.CustomUnitPrice!.Value;
+
+                        _context.MovementDetails.Add(new MovementDetail
+                        {
+                            MovementId = movement.Id,
+                            ProductId = null,
+                            Description = desc,
+                            Quantity = item.Quantity,
+                            UnitPrice = unitPrice
+                        });
+
+                        receiptItems.Add(new SaleReceiptItemDto
+                        {
+                            ProductCode = "PERSONALIZADO",
+                            ProductName = desc,
+                            Quantity = item.Quantity,
+                            UnitPrice = unitPrice,
+                            Subtotal = unitPrice * item.Quantity
+                        });
+                    }
                 }
 
                 foreach (var payment in dto.Payments)
@@ -284,10 +330,15 @@ namespace InventoryDB.Controllers
                 .Where(sp => sp.MovementId == id)
                 .ToListAsync();
 
+            var cajero = await _context.Users.AsNoTracking()
+                .Where(u => u.Id == movement.CreatedByUserId)
+                .Select(u => u.FullName)
+                .FirstOrDefaultAsync() ?? "—";
+
             var items = movement.Details.Select(d => new SaleReceiptItemDto
             {
-                ProductCode = d.Product?.Code ?? "-",
-                ProductName = d.Product?.Name ?? "-",
+                ProductCode = d.Product?.Code ?? (d.ProductId == null ? "PERSONALIZADO" : "-"),
+                ProductName = d.Product?.Name ?? d.Description ?? "-",
                 Quantity = d.Quantity,
                 UnitPrice = d.UnitPrice ?? 0,
                 Subtotal = (d.UnitPrice ?? 0) * d.Quantity
@@ -307,7 +358,7 @@ namespace InventoryDB.Controllers
             {
                 MovementId = movement.Id,
                 Date = movement.Date,
-                Cajero = "—", // historical CreatedByUserId isn't resolved to a display name here
+                Cajero = cajero,
                 Items = items,
                 Total = total,
                 Payments = paymentDtos,
